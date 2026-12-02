@@ -383,6 +383,82 @@ const kick=document.querySelector(`[data-kick="${i}"]`);
     for(const r of Object.values(aggregate)) await setDoc(doc(db,"leaderboard",r.uid),r);
     msg("resultMessage",`Week ${n} scored. Leaderboard updated.`,"success");await loadHistory();await loadLeaderboard();
   };
+  $("deleteWeek").onclick=async()=>{
+  if(!isAdmin)return;
+
+  const n=Number($("adminWeek").value);
+
+  if(!n){
+    msg("deleteMessage","Enter the week number you want to delete.","error");
+    return;
+  }
+
+  const confirmed=confirm(
+    `Are you sure you want to permanently delete Week ${n}? This will delete the schedule, everyone's picks, and its results.`
+  );
+
+  if(!confirmed)return;
+
+  try {
+    const weekSnap=await getDoc(weekRef(n));
+
+    if(!weekSnap.exists()){
+      msg("deleteMessage",`Week ${n} does not exist.`,"error");
+      return;
+    }
+
+    // Delete every submitted pick for this week.
+    const subs=await getDocs(
+      query(collection(db,"submissions"),where("week","==",n))
+    );
+
+    for(const d of subs.docs){
+      await deleteDoc(doc(db,"submissions",d.id));
+    }
+
+    // Delete the schedule and its results.
+    await deleteDoc(weekRef(n));
+
+    // Rebuild the season leaderboard.
+    const allSubs=await getDocs(collection(db,"submissions"));
+    const totals={};
+
+    allSubs.docs.map(d=>d.data())
+      .filter(s=>s.score!==null&&s.score!==undefined)
+      .forEach(s=>{
+        totals[s.uid] ||= {
+          uid:s.uid,
+          displayName:s.displayName,
+          total:0,
+          weeksScored:0
+        };
+        totals[s.uid].total+=Number(s.score||0);
+        totals[s.uid].weeksScored++;
+      });
+
+    // Remove old leaderboard entries.
+    const oldBoard=await getDocs(collection(db,"leaderboard"));
+
+    for(const d of oldBoard.docs){
+      await deleteDoc(doc(db,"leaderboard",d.id));
+    }
+
+    // Save the recalculated leaderboard.
+    for(const r of Object.values(totals)){
+      await setDoc(doc(db,"leaderboard",r.uid),r);
+    }
+
+    msg("deleteMessage",`Week ${n} and all its records were deleted.`,"success");
+
+    await loadWeeks();
+    await loadHistory();
+    await loadLeaderboard();
+    await loadAdminEditors();
+
+  } catch(e) {
+    msg("deleteMessage",`Error deleting week: ${e.message}`,"error");
+  }
+};
 </script>
 </body>
 </html>
