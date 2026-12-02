@@ -406,6 +406,193 @@ const kick=document.querySelector(`[data-kick="${i}"]`);
     for(const r of Object.values(aggregate)) await setDoc(doc(db,"leaderboard",r.uid),r);
     msg("resultMessage",`Week ${n} scored. Leaderboard updated.`,"success");await loadHistory();await loadLeaderboard();
   };
+  // ADMIN: Load and edit a player's submitted picks
+let adminEditingGames = [];
+let adminEditingWeek = null;
+
+$("loadPlayerPicks").onclick = async () => {
+  if (!isAdmin) return;
+
+  try {
+    const n = Number($("editPicksWeek").value);
+
+    if (!n) {
+      msg("editPicksMessage", "Enter a week number.", "error");
+      return;
+    }
+
+    const weekSnap = await getDoc(weekRef(n));
+
+    if (!weekSnap.exists()) {
+      msg("editPicksMessage", "That week does not exist.", "error");
+      return;
+    }
+
+    const games = weekSnap.data().games || [];
+
+    const snap = await getDocs(
+      query(collection(db, "submissions"), where("week", "==", n))
+    );
+
+    const submissions = snap.docs.map(d => d.data());
+
+    if (!submissions.length) {
+      msg("editPicksMessage", "No players have submitted picks for this week.", "error");
+      $("playerPicksEditor").innerHTML = "";
+      $("editPlayer").innerHTML = "";
+      return;
+    }
+
+    const playerSelect = $("editPlayer");
+    const previousUid = playerSelect.value;
+
+    playerSelect.innerHTML = submissions.map(s =>
+      `<option value="${esc(s.uid)}">${esc(s.displayName || s.email || "Family member")}</option>`
+    ).join("");
+
+    const selected = submissions.find(s => s.uid === previousUid) || submissions[0];
+    playerSelect.value = selected.uid;
+
+    adminEditingGames = games;
+    adminEditingWeek = n;
+
+    const picks = selected.picks || {};
+
+    $("playerPicksEditor").innerHTML = games.map((g, i) => `
+      <div class="card">
+        <strong>Game ${i + 1}: ${esc(g.away)} @ ${esc(g.home)}</strong>
+
+        <div class="admin-grid">
+          <div class="field">
+            <label>Selected winner</label>
+            <select data-edit-winner="${i}">
+              <option value="">Choose team</option>
+              <option value="away" ${picks[i]?.winner === "away" ? "selected" : ""}>${esc(g.away)}</option>
+              <option value="home" ${picks[i]?.winner === "home" ? "selected" : ""}>${esc(g.home)}</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Confidence points</label>
+            <select data-edit-confidence="${i}">
+              <option value="">Choose points</option>
+              ${Array.from({length: games.length}, (_, j) => {
+                const value = j + 1;
+                return `<option value="${value}" ${String(picks[i]?.confidence) === String(value) ? "selected" : ""}>${value}</option>`;
+              }).join("")}
+            </select>
+          </div>
+        </div>
+      </div>
+    `).join("");
+
+    $("savePlayerPicks").disabled = false;
+
+    msg("editPicksMessage", `Loaded ${selected.displayName || "player"}'s Week ${n} picks.`, "success");
+
+  } catch (e) {
+    msg("editPicksMessage", e.message, "error");
+  }
+};
+
+
+// ADMIN: Save corrected picks
+$("savePlayerPicks").onclick = async () => {
+  if (!isAdmin) return;
+
+  try {
+    const n = adminEditingWeek;
+    const uid = $("editPlayer").value;
+
+    if (!n || !uid) return;
+
+    const ref = submissionRef(n, uid);
+    const snap = await getDoc(ref);
+
+    if (!snap.exists()) {
+      msg("editPicksMessage", "Player submission not found.", "error");
+      return;
+    }
+
+    const picks = {};
+
+    adminEditingGames.forEach((g, i) => {
+      const winner = document.querySelector(`[data-edit-winner="${i}"]`).value;
+      const confidence = document.querySelector(`[data-edit-confidence="${i}"]`).value;
+
+      picks[i] = { winner, confidence };
+    });
+
+    const complete = adminEditingGames.every((g, i) =>
+      ["home", "away"].includes(picks[i].winner) &&
+      Number(picks[i].confidence) >= 1
+    );
+
+    const values = Object.values(picks).map(p => p.confidence);
+    const unique = new Set(values).size === adminEditingGames.length;
+
+    if (!complete || !unique) {
+      msg("editPicksMessage", "Choose every winner and use each confidence number exactly once.", "error");
+      return;
+    }
+
+    const existing = snap.data();
+    const weekSnap = await getDoc(weekRef(n));
+    const games = weekSnap.data().games || [];
+
+    const resultsComplete = games.length === adminEditingGames.length &&
+      games.every(g => ["home", "away"].includes(g.winner));
+
+    let score = null;
+
+    if (resultsComplete) {
+      score = 0;
+
+      games.forEach((g, i) => {
+        if (picks[i].winner === g.winner) {
+          score += Number(picks[i].confidence);
+        }
+      });
+    }
+
+    await setDoc(ref, {
+      ...existing,
+      picks,
+      score,
+      adminEditedAt: new Date().toISOString()
+    });
+
+    // Recalculate the season leaderboard.
+    const allSubs = await getDocs(collection(db, "submissions"));
+    const totals = {};
+
+    allSubs.docs.map(d => d.data())
+      .filter(s => s.score !== null && s.score !== undefined)
+      .forEach(s => {
+        totals[s.uid] ||= {
+          uid: s.uid,
+          displayName: s.displayName,
+          total: 0,
+          weeksScored: 0
+        };
+
+        totals[s.uid].total += Number(s.score || 0);
+        totals[s.uid].weeksScored++;
+      });
+
+    for (const r of Object.values(totals)) {
+      await setDoc(doc(db, "leaderboard", r.uid), r);
+    }
+
+    msg("editPicksMessage", "Picks corrected and leaderboard updated!", "success");
+
+    await loadHistory();
+    await loadLeaderboard();
+
+  } catch (e) {
+    msg("editPicksMessage", e.message, "error");
+  }
+};
   $("deleteWeek").onclick=async()=>{
   if(!isAdmin)return;
 
