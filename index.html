@@ -238,9 +238,9 @@ function helmetHtml(team) {
       const opts=Array.from({length:games.length},(_,j)=>`<option value="${j+1}" ${String(confidence)===String(j+1)?"selected":""}>${j+1}</option>`).join("");
       return `<div class="game-wrap"><div class="meta"><span>Game ${i+1}</span><span>${esc(g.kickoff||"")}</span></div>
         <div class="game">
-          <button class="team ${chosen==="away"?"selected":""}" data-game="${i}" data-side="away" ${locked?"disabled":""}><span class="name">${esc(g.away)}</span><span class="small muted">AWAY</span></button>
+          <button class="team ${chosen==="away"?"selected":""}" data-game="${i}" data-side="away" ${locked?"disabled":""}>${helmetHtml(g.away)}<span class="name">${esc(g.away)}</span><span class="small muted">AWAY</span></button>
           <span class="vs">@</span>
-          <button class="team ${chosen==="home"?"selected":""}" data-game="${i}" data-side="home" ${locked?"disabled":""}><span class="name">${esc(g.home)}</span><span class="small muted">HOME</span></button>
+          <button class="team ${chosen==="home"?"selected":""}" data-game="${i}" data-side="home" ${locked?"disabled":""}>${helmetHtml(g.home)}<span class="name">${esc(g.home)}</span><span class="small muted">HOME</span></button>
         </div>
         <div class="confidence"><span class="small muted">Confidence</span><select data-confidence="${i}" ${locked?"disabled":""}><option value="">Choose</option>${opts}</select></div></div>`;
     }).join("");
