@@ -116,7 +116,30 @@
         <div class="field"><label for="resultWeek">Week number</label><input id="resultWeek" type="number" min="1" placeholder="14"></div>
       </div>
       <div id="resultsEditor"></div>
-      <div class="actions"><button id="saveResults">Save results & score week</button><span id="resultMessage" class="small muted"></span></div>
+      <div class="actions"><button id="saveResults">Save results & score week</button><span id="resultMessage" class="small muted"></span></div><hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
+
+<h3>Edit a Player's Picks</h3>
+
+<div class="admin-grid">
+  <div class="field">
+    <label for="editPicksWeek">Week number</label>
+    <input id="editPicksWeek" type="number" min="1" placeholder="14">
+  </div>
+  <div class="field">
+    <label for="editPlayer">Select player</label>
+    <select id="editPlayer">
+      <option value="">Load a week first</option>
+    </select>
+  </div>
+</div>
+
+<div class="actions">
+  <button id="loadPlayerPicks">Load Player Picks</button>
+  <button id="savePlayerPicks" disabled>Save Corrected Picks</button>
+  <span id="editPicksMessage" class="small muted"></span>
+</div>
+
+<div id="playerPicksEditor"></div>
     </section>
   </section>
 </main>
