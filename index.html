@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sunday Gridiron Pick'em</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=Roboto+Condensed:wght@400;500;600;700;800&display=swap');
+    :root { --navy:#102b20; --blue:#f4c542; --bg:#123f2b; --card:#f8faf5; --ink:#15251b; --muted:#607064; --line:#d7e0d5; --green:#176b3b; }
+    * { box-sizing:border-box }
+    body { margin:0; color:var(--ink); font-family:'Roboto Condensed',system-ui,sans-serif; background-color:#14502f;
+      background-image:linear-gradient(90deg,rgba(255,255,255,.035) 50%,transparent 50%),repeating-linear-gradient(0deg,transparent 0 68px,rgba(255,255,255,.13) 69px 71px,transparent 72px 140px);
+      background-size:100% 100%,100% 140px; background-attachment:fixed; }
+    header { color:white; padding:24px max(18px,calc((100% - 980px)/2)); background:linear-gradient(110deg,rgba(8,31,22,.97),rgba(15,65,39,.94)); border-bottom:5px solid #e4bd39; position:relative; overflow:hidden; }
+    header:after { content:""; position:absolute; inset:0; pointer-events:none; opacity:.16; background:repeating-linear-gradient(90deg,transparent 0 48px,white 49px 51px,transparent 52px 100px); }
+    header h1 { margin:0; font:900 clamp(1.8rem,5vw,2.8rem)/1 'Barlow Condensed',sans-serif; text-transform:uppercase; letter-spacing:.04em; position:relative; z-index:1 }
+    header p { margin:8px 0 0; color:#e2f0e5; font-size:1rem; position:relative; z-index:1 }
+    main { max-width:980px; margin:22px auto; padding:0 14px 50px }
+    .bar,.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; box-shadow:0 5px 16px rgba(0,0,0,.13) }
+    .bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px }
+    h2,h3 { font-family:'Barlow Condensed',sans-serif; text-transform:uppercase; letter-spacing:.035em }
+    h2 { font-size:1.65rem; margin:0 0 8px } h3 { font-size:1.25rem }
+    button,select,input { font:inherit }
+    button { border:0; border-radius:7px; padding:10px 15px; background:#e1b72e; color:#17251b; font-weight:800; text-transform:uppercase; letter-spacing:.035em; cursor:pointer; box-shadow:0 2px 0 #9b7819 }
+    button.secondary { background:#e6eee6; color:#163b27; box-shadow:none } button:disabled { opacity:.45; cursor:not-allowed; box-shadow:none }
+    .tabs { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 }
+    .tabs button { background:#e8eee7; color:#183b27; box-shadow:none }
+    .tabs button.active { background:#e1b72e; color:#17251b; box-shadow:0 2px 0 #9b7819 }
+    .hidden { display:none!important }
+    .muted { color:var(--muted) } .small { font-size:.88rem }
+    .game-wrap { background:#fff; border:1px solid var(--line); border-radius:10px; margin:12px 0; padding:12px; }
+    .game { display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:center; padding:8px 0; }
+    .team { min-width:0; border:2px solid #dce5dc; background:#fbfdf9; color:var(--ink); display:flex; align-items:center; justify-content:center; gap:9px; min-height:64px; padding:9px; text-align:center; box-shadow:none; text-transform:none; letter-spacing:0 }
+    .team.selected { border:3px solid #d5a91f; background:#fff8dc; color:#173b26 }
+    .team .name { font-weight:800; font-size:1.02rem }
+    .vs { color:#6b7d70; font:900 1.1rem 'Barlow Condensed',sans-serif }
+    .meta { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; color:#5d6e61; font:700 .85rem 'Barlow Condensed',sans-serif; text-transform:uppercase; letter-spacing:.05em; margin-bottom:4px }
+    .confidence { display:flex; align-items:center; gap:8px; justify-content:center; margin-top:8px; font-weight:700 }
+    select { border:1px solid #cbd8ca; border-radius:7px; padding:8px; background:white; max-width:140px }
+    .actions { display:flex; gap:9px; flex-wrap:wrap; align-items:center; margin-top:16px }
+    .notice { padding:11px 13px; border-radius:8px; background:#edf5e9; color:#214a2c; margin:12px 0; border-left:4px solid #d5ad27 }
+    .error { background:#fff0f0; color:#9d2525; border-left-color:#bd3e3e } .success { background:#eaf7ef; color:#14633e; border-left-color:#258b55 }
+    table { width:100%; border-collapse:collapse } th,td { padding:10px 8px; text-align:left; border-bottom:1px solid var(--line) } th { color:var(--muted); font:800 .86rem 'Barlow Condensed',sans-serif; text-transform:uppercase; letter-spacing:.04em }
+    .pill { display:inline-block; padding:3px 8px; border-radius:99px; background:#e8eee7; font-size:.8rem; font-weight:700 }
+    .admin-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px }
+    input { width:100%; border:1px solid var(--line); border-radius:8px; padding:10px; background:white }
+    label { display:block; font-size:.85rem; font-weight:700; margin-bottom:5px }
+    .field { margin-bottom:10px }
+    @media(max-width:540px) { main { margin-top:12px } .game { gap:6px } .team { flex-direction:column; font-size:.82rem; min-height:84px } .team .name { font-size:.9rem } }
+  </style>
+</head>
+<body>
+<header>
+  <h1>🏈 Sunday Gridiron Pick'em</h1>
+  <p>YOUR FAMILY. YOUR PICKS. FOUR QUARTERS OF BRAGGING RIGHTS.</p>
+</header>
+<main>
+  <section id="signedOut" class="card">
+    <h2>Welcome!</h2>
+    <p class="muted">Sign in with your Google account to make and review your private picks.</p>
+    <button id="signIn">Sign in with Google</button>
+    <div id="loginError" class="notice error hidden"></div>
+  </section>
+
+  <section id="app" class="hidden">
+    <div class="bar">
+      <div><strong id="userName">Signed in</strong><div class="small muted" id="userEmail"></div></div>
+      <div class="actions" style="margin:0"><span id="adminBadge" class="pill hidden">Administrator</span><button class="secondary" id="signOut">Sign out</button></div>
+    </div>
+    <div class="tabs">
+      <button class="active" data-tab="picks">Make Picks</button>
+      <button data-tab="history">My Picks & Results</button>
+      <button data-tab="leaderboard">Leaderboard</button>
+      <button data-tab="admin" id="adminTab" class="hidden">Admin</button>
+    </div>
+    <section id="tab-picks" class="card">
+      <div class="bar" style="padding:0;border:0;margin:0 0 10px">
+        <div><h2 style="margin:0">Weekly Picks</h2><div class="small muted" id="weekStatus">Choose a week.</div></div>
+        <select id="weekSelect" aria-label="Select week"></select>
+      </div>
+      <div id="pickInstructions" class="notice">Choose one winner for each game and assign each confidence number exactly once.</div>
+      <div id="games"></div>
+      <div class="actions"><button id="submitPicks">Submit picks</button><span id="pickMessage" class="small muted"></span></div>
+    </section>
+    <section id="tab-history" class="card hidden">
+      <h2>My Picks & Results</h2>
+      <div id="historyContent" class="muted">Your submitted picks will appear here.</div>
+    </section>
+    <section id="tab-leaderboard" class="card hidden">
+      <h2>Season Leaderboard</h2>
+      <div id="leaderboardContent" class="muted">No scores posted yet.</div>
+    </section>
+    <section id="tab-admin" class="card hidden">
+      <h2>Administrator</h2>
+      <p class="muted small">Create a week and enter game results. Only the designated administrator can use this area.</p>
+      <h3>Create / update a week</h3>
+      <div class="admin-grid">
+        <div class="field"><label for="adminWeek">Week number</label><input id="adminWeek" type="number" min="1" max="25" placeholder="14"></div>
+        <div class="field"><label for="gameCount">Number of games</label><input id="gameCount" type="number" min="1" max="20" placeholder="13"></div>
+      </div>
+      <div id="adminGames"></div>
+      <div class="actions"><button id="saveWeek">Save week schedule</button><span id="adminMessage" class="small muted"></span></div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
+      <h3>Enter results</h3>
+      <div class="admin-grid">
+        <div class="field"><label for="resultWeek">Week number</label><input id="resultWeek" type="number" min="1" placeholder="14"></div>
+      </div>
+      <div id="resultsEditor"></div>
+      <div class="actions"><button id="saveResults">Save results & score week</button><span id="resultMessage" class="small muted"></span></div>
+    </section>
+  </section>
+</main>
+
+<script type="module">
+  // 1. Create a Firebase project and paste its web-app config below.
+  // 2. Set ADMIN_EMAIL to the Google account that will administer the pool.
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+  import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+  import { getFirestore, doc, getDoc, setDoc, collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "PASTE_API_KEY_HERE",
+    authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
+    projectId: "PASTE_PROJECT_ID",
+    appId: "PASTE_APP_ID"
+  };
+  const ADMIN_EMAIL = "REPLACE_WITH_YOUR_GOOGLE_EMAIL";
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const provider = new GoogleAuthProvider();
+  let currentUser = null, isAdmin = false, currentWeek = "", weekData = null, currentDraft = {};
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const weekRef = n => doc(db, "weeks", String(n));
+  const submissionRef = (n, uid) => doc(db, "submissions", `${n}_${uid}`);
+  const msg = (id, text, kind="") => { const el=$(id); el.textContent=text; el.className="small "+(kind==="error"?"notice error":kind==="success"?"notice success":"muted"); };
+
+  $("signIn").onclick = async () => {
+    try { await signInWithPopup(auth, provider); } catch(e) { $("loginError").textContent=e.message; $("loginError").classList.remove("hidden"); }
+  };
+  $("signOut").onclick = () => signOut(auth);
+  onAuthStateChanged(auth, async user => {
+    currentUser=user;
+    $("signedOut").classList.toggle("hidden",!!user);
+    $("app").classList.toggle("hidden",!user);
+    if (!user) return;
+    isAdmin = (user.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase();
+    $("userName").textContent=user.displayName || "Signed in";
+    $("userEmail").textContent=user.email || "";
+    $("adminBadge").classList.toggle("hidden",!isAdmin);
+    $("adminTab").classList.toggle("hidden",!isAdmin);
+    await loadWeeks();
+    await loadHistory();
+    await loadLeaderboard();
+  });
+
+  document.querySelectorAll("[data-tab]").forEach(b => b.onclick=()=>showTab(b.dataset.tab));
+  function showTab(name) {
+    document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
+    ["picks","history","leaderboard","admin"].forEach(t=>$("tab-"+t).classList.toggle("hidden",t!==name));
+    if(name==="history") loadHistory();
+    if(name==="leaderboard") loadLeaderboard();
+    if(name==="admin" && isAdmin) loadAdminEditors();
+  }
+
+  async function loadWeeks() {
+    const snap=await getDocs(collection(db,"weeks"));
+    const weeks=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>Number(a.id)-Number(b.id));
+    const sel=$("weekSelect"); sel.innerHTML="";
+    weeks.forEach(w=>{ const o=document.createElement("option"); o.value=w.id; o.textContent=`Week ${w.id}`; sel.append(o); });
+    if(!weeks.length){ $("weekStatus").textContent="The administrator hasn't added a schedule yet."; $("games").innerHTML=""; $("submitPicks").disabled=true; return; }
+    currentWeek=weeks[weeks.length-1].id; sel.value=currentWeek; await loadWeek(currentWeek);
+    sel.onchange=()=>loadWeek(sel.value);
+  }
+
+  async function loadWeek(n) {
+    currentWeek=String(n); const snap=await getDoc(weekRef(n)); weekData=snap.exists()?snap.data():null;
+    if(!weekData) return;
+    const sub=await getDoc(submissionRef(n,currentUser.uid));
+    const submitted=sub.exists()?sub.data():null;
+    currentDraft=submitted?.picks || {};
+    $("weekStatus").textContent=submitted ? "Your picks are submitted and locked." : "Your picks are not submitted yet.";
+    $("pickInstructions").textContent=`Assign confidence values 1–${weekData.games.length}, using each number once. Your submitted picks are private.`;
+    $("submitPicks").disabled=!!submitted;
+    renderGames(weekData.games, currentDraft, !!submitted);
+  }
+
+  function renderGames(games,picks,locked) {
+    $("games").innerHTML=games.map((g,i)=>{
+      const chosen=picks[i]?.winner || "";
+      const confidence=picks[i]?.confidence || "";
+      const opts=Array.from({length:games.length},(_,j)=>`<option value="${j+1}" ${String(confidence)===String(j+1)?"selected":""}>${j+1}</option>`).join("");
+      return `<div class="game-wrap"><div class="meta"><span>Game ${i+1}</span><span>${esc(g.kickoff||"")}</span></div>
+        <div class="game">
+          <button class="team ${chosen==="away"?"selected":""}" data-game="${i}" data-side="away" ${locked?"disabled":""}><span class="name">${esc(g.away)}</span><span class="small muted">AWAY</span></button>
+          <span class="vs">@</span>
+          <button class="team ${chosen==="home"?"selected":""}" data-game="${i}" data-side="home" ${locked?"disabled":""}><span class="name">${esc(g.home)}</span><span class="small muted">HOME</span></button>
+        </div>
+        <div class="confidence"><span class="small muted">Confidence</span><select data-confidence="${i}" ${locked?"disabled":""}><option value="">Choose</option>${opts}</select></div></div>`;
+    }).join("");
+    $("games").querySelectorAll("[data-game]").forEach(b=>b.onclick=()=>{const i=b.dataset.game;currentDraft[i] ||= {};currentDraft[i].winner=b.dataset.side;renderGames(games,currentDraft,false);});
+    $("games").querySelectorAll("[data-confidence]").forEach(s=>s.onchange=()=>{currentDraft[s.dataset.confidence] ||= {};currentDraft[s.dataset.confidence].confidence=s.value;});
+  }
+
+  $("submitPicks").onclick=async()=>{
+    if(!weekData) return;
+    const n=weekData.games.length, values=weekData.games.map((_,i)=>Number(currentDraft[i]?.confidence));
+    const complete=weekData.games.every((_,i)=>["home","away"].includes(currentDraft[i]?.winner)&&values[i]>=1&&values[i]<=n);
+    const unique=new Set(values).size===n;
+    if(!complete){msg("pickMessage","Choose a winner and confidence value for every game.","error");return;}
+    if(!unique){msg("pickMessage","Each confidence number must be used exactly once.","error");return;}
+    const ref=submissionRef(currentWeek,currentUser.uid);
+    if((await getDoc(ref)).exists()){msg("pickMessage","A submission already exists for this week.","error");return;}
+    await setDoc(ref,{uid:currentUser.uid,email:currentUser.email||"",displayName:currentUser.displayName||"Family member",week:Number(currentWeek),picks:currentDraft,submittedAt:new Date().toISOString(),score:null});
+    msg("pickMessage","Picks submitted and locked!","success"); await loadWeek(currentWeek); await loadHistory();
+  };
+
+  async function loadHistory(){
+    const snap=await getDocs(query(collection(db,"submissions"),where("uid","==",currentUser.uid)));
+    const mine=snap.docs.map(d=>d.data()).sort((a,b)=>a.week-b.week);
+    if(!mine.length){$("historyContent").textContent="You haven't submitted any picks yet.";return;}
+    $("historyContent").innerHTML=mine.map(s=>`<div class="card"><strong>Week ${s.week}</strong> <span class="pill">${s.score===null?"Awaiting results":`${s.score} points`}</span><div class="small muted">${new Date(s.submittedAt).toLocaleString()}</div><ul>${Object.keys(s.picks).sort((a,b)=>Number(a)-Number(b)).map(i=>`<li>${esc(s.picks[i].winner)} · Confidence ${esc(s.picks[i].confidence)}</li>`).join("")}</ul></div>`).join("");
+  }
+
+  async function loadLeaderboard(){
+    const snap=await getDocs(collection(db,"leaderboard"));
+    const rows=snap.docs.map(d=>d.data()).sort((a,b)=>(b.total||0)-(a.total||0));
+    $("leaderboardContent").innerHTML=rows.length?`<table><thead><tr><th>Family member</th><th>Weeks scored</th><th>Total points</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.displayName)}</td><td>${r.weeksScored||0}</td><td><strong>${r.total||0}</strong></td></tr>`).join("")}</tbody></table>`:"No scores posted yet.";
+  }
+
+  async function loadAdminEditors(){
+    if(!isAdmin)return;
+    const n=Number($("adminWeek").value||currentWeek||1);
+    $("adminWeek").value=n; $("resultWeek").value=n;
+    const snap=await getDoc(weekRef(n)); const data=snap.exists()?snap.data():{games:[]};
+    $("gameCount").value=data.games.length||1;
+    renderAdminGames(data.games);
+    renderResults(data);
+  }
+  $("adminWeek").onchange=loadAdminEditors;
+  $("gameCount").onchange=()=>renderAdminGames([]);
+  function renderAdminGames(existing){
+    const count=Math.max(1,Math.min(20,Number($("gameCount").value||1)));
+    $("adminGames").innerHTML=Array.from({length:count},(_,i)=>`<div class="card"><strong>Game ${i+1}</strong><div class="admin-grid"><div class="field"><label>Away team</label><input data-away="${i}" value="${esc(existing[i]?.away||"")}"></div><div class="field"><label>Home team</label><input data-home="${i}" value="${esc(existing[i]?.home||"")}"></div><div class="field"><label>Kickoff (optional)</label><input data-kick="${i}" value="${esc(existing[i]?.kickoff||"")}" placeholder="Sun 1:00 PM"></div></div></div>`).join("");
+  }
+  $("saveWeek").onclick=async()=>{
+    const n=Number($("adminWeek").value), count=Number($("gameCount").value);
+    const games=Array.from({length:count},(_,i)=>({away:$(`[data-away="${i}"]`).value.trim(),home:$(`[data-home="${i}"]`).value.trim(),kickoff:$(`[data-kick="${i}"]`).value.trim()}));
+    if(!n||games.some(g=>!g.away||!g.home)){msg("adminMessage","Enter a week number and both teams for every game.","error");return;}
+    await setDoc(weekRef(n),{games,updatedAt:new Date().toISOString()});
+    msg("adminMessage",`Week ${n} saved.`,"success");await loadWeeks();$("weekSelect").value=String(n);await loadWeek(n);
+  };
+  $("resultWeek").onchange=async()=>{const s=await getDoc(weekRef($("resultWeek").value));renderResults(s.exists()?s.data():{games:[]});};
+  function renderResults(data){
+    $("resultsEditor").innerHTML=(data.games||[]).map((g,i)=>`<div class="card"><strong>${esc(g.away)} @ ${esc(g.home)}</strong><div class="field"><label>Winning team</label><select data-winner="${i}"><option value="">Not entered</option><option value="away">${esc(g.away)}</option><option value="home">${esc(g.home)}</option></select></div></div>`).join("");
+    (data.games||[]).forEach((g,i)=>{const s=document.querySelector(`[data-winner="${i}"]`);if(s&&g.winner)s.value=g.winner;});
+  }
+  $("saveResults").onclick=async()=>{
+    const n=Number($("resultWeek").value), ref=weekRef(n), snap=await getDoc(ref);
+    if(!snap.exists()){msg("resultMessage","That week doesn't exist yet.","error");return;}
+    const data=snap.data(), winners=data.games.map((g,i)=>document.querySelector(`[data-winner="${i}"]`)?.value||"");
+    if(winners.some(x=>!x)){msg("resultMessage","Enter a winner for every game before scoring.","error");return;}
+    data.games=data.games.map((g,i)=>({...g,winner:winners[i]}));
+    await setDoc(ref,data);
+    const subs=await getDocs(collection(db,"submissions"));
+    const all=subs.docs.map(d=>({id:d.id,...d.data()})).filter(s=>s.week===n);
+    const totals={};
+    for(const s of all){
+      let score=0;
+      data.games.forEach((g,i)=>{if(s.picks?.[i]?.winner===g.winner)score+=Number(s.picks[i].confidence||0);});
+      await setDoc(doc(db,"submissions",s.id),{...s,score});
+      const key=s.uid; totals[key] ||= {uid:key,displayName:s.displayName,total:0,weeksScored:0};
+      totals[key].total+=score; totals[key].weeksScored++;
+    }
+    // Recalculate season totals across every scored submission to avoid double-counting.
+    const fresh=await getDocs(collection(db,"submissions")), aggregate={};
+    fresh.docs.map(d=>d.data()).filter(s=>s.score!==null&&s.score!==undefined).forEach(s=>{
+      aggregate[s.uid] ||= {uid:s.uid,displayName:s.displayName,total:0,weeksScored:0};
+      aggregate[s.uid].total+=s.score;aggregate[s.uid].weeksScored++;
+    });
+    for(const r of Object.values(aggregate)) await setDoc(doc(db,"leaderboard",r.uid),r);
+    msg("resultMessage",`Week ${n} scored. Leaderboard updated.`,"success");await loadHistory();await loadLeaderboard();
+  };
+</script>
+</body>
+</html>

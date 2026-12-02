@@ -1,0 +1,32 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() &&
+        request.auth.token.email == "REPLACE_WITH_YOUR_GOOGLE_EMAIL";
+    }
+
+    match /weeks/{weekId} {
+      allow read: if signedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /submissions/{submissionId} {
+      // A member can read only their own picks; the administrator can read all.
+      allow read: if signedIn() &&
+        (resource.data.uid == request.auth.uid || isAdmin());
+      // One immutable submission per week per user. The app uses week_uid as its ID.
+      allow create: if signedIn() &&
+        request.resource.data.uid == request.auth.uid &&
+        submissionId == string(request.resource.data.week) + "_" + request.auth.uid;
+      // Only the administrator can score/update submissions.
+      allow update, delete: if isAdmin();
+    }
+
+    match /leaderboard/{uid} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+  }
+}
