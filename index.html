@@ -267,12 +267,48 @@ function helmetHtml(team) {
     msg("pickMessage","Picks submitted and locked!","success"); await loadWeek(currentWeek); await loadHistory();
   };
 
-  async function loadHistory(){
-    const snap=await getDocs(query(collection(db,"submissions"),where("uid","==",currentUser.uid)));
-    const mine=snap.docs.map(d=>d.data()).sort((a,b)=>a.week-b.week);
-    if(!mine.length){$("historyContent").textContent="You haven't submitted any picks yet.";return;}
-    $("historyContent").innerHTML=mine.map(s=>`<div class="card"><strong>Week ${s.week}</strong> <span class="pill">${s.score===null?"Awaiting results":`${s.score} points`}</span><div class="small muted">${new Date(s.submittedAt).toLocaleString()}</div><ul>${Object.keys(s.picks).sort((a,b)=>Number(a)-Number(b)).map(i=>`<li>${esc(s.picks[i].winner)} · Confidence ${esc(s.picks[i].confidence)}</li>`).join("")}</ul></div>`).join("");
+async function loadHistory(){
+  const snap=await getDocs(query(collection(db,"submissions"),where("uid","==",currentUser.uid)));
+  const mine=snap.docs.map(d=>d.data()).sort((a,b)=>a.week-b.week);
+
+  if(!mine.length){
+    $("historyContent").textContent="You haven't submitted any picks yet.";
+    return;
   }
+
+  const schedules=await Promise.all(mine.map(s=>getDoc(weekRef(s.week))));
+  const scheduleByWeek={};
+
+  mine.forEach((s,i)=>{
+    if(schedules[i].exists()){
+      scheduleByWeek[s.week]=schedules[i].data().games||[];
+    }
+  });
+
+  $("historyContent").innerHTML=mine.map(s=>{
+    const games=scheduleByWeek[s.week]||[];
+
+    const picks=Object.keys(s.picks)
+      .sort((a,b)=>Number(a)-Number(b))
+      .map(i=>{
+        const pick=s.picks[i];
+        const game=games[Number(i)];
+
+        const team=game
+          ? (pick.winner==="away"?game.away:game.home)
+          : pick.winner;
+
+        return `<li>${esc(team)} · Confidence ${esc(pick.confidence)}</li>`;
+      }).join("");
+
+    return `<div class="card">
+      <strong>Week ${s.week}</strong>
+      <span class="pill">${s.score===null?"Awaiting results":`${s.score} points`}</span>
+      <div class="small muted">${new Date(s.submittedAt).toLocaleString()}</div>
+      <ul>${picks}</ul>
+    </div>`;
+  }).join("");
+}
 
   async function loadLeaderboard(){
     const snap=await getDocs(collection(db,"leaderboard"));
