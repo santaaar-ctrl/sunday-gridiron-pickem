@@ -250,7 +250,17 @@ const firebaseConfig = {
   }
   $("saveWeek").onclick=async()=>{
     const n=Number($("adminWeek").value), count=Number($("gameCount").value);
-    const games=Array.from({length:count},(_,i)=>({away:$(`[data-away="${i}"]`).value.trim(),home:$(`[data-home="${i}"]`).value.trim(),kickoff:$(`[data-kick="${i}"]`).value.trim()}));
+      
+    const games=Array.from({length:count},(_,i)=>{
+      const away=$(`[data-away="${i}"]`);
+      const home=$(`[data-home="${i}"]`);
+      const kick=$(`[data-kick="${i}"]`);
+      return {
+        away:away?.value.trim()||"",
+        home:home?.value.trim()||"",
+        kickoff:kick?.value.trim()||""
+      };
+    });
     if(!n||games.some(g=>!g.away||!g.home)){msg("adminMessage","Enter a week number and both teams for every game.","error");return;}
     await setDoc(weekRef(n),{games,updatedAt:new Date().toISOString()});
     msg("adminMessage",`Week ${n} saved.`,"success");await loadWeeks();$("weekSelect").value=String(n);await loadWeek(n);
