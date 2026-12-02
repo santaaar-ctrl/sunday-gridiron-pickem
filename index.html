@@ -252,9 +252,9 @@ const firebaseConfig = {
     const n=Number($("adminWeek").value), count=Number($("gameCount").value);
       
     const games=Array.from({length:count},(_,i)=>{
-      const away=$(`[data-away="${i}"]`);
-      const home=$(`[data-home="${i}"]`);
-      const kick=$(`[data-kick="${i}"]`);
+const away=document.querySelector(`[data-away="${i}"]`);
+const home=document.querySelector(`[data-home="${i}"]`);
+const kick=document.querySelector(`[data-kick="${i}"]`);
       return {
         away:away?.value.trim()||"",
         home:home?.value.trim()||"",
