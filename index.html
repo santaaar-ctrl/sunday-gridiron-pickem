@@ -136,6 +136,47 @@ const firebaseConfig = {
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const NFL_TEAM_CODES = {
+  "arizona cardinals": "ARI",
+  "atlanta falcons": "ATL",
+  "baltimore ravens": "BAL",
+  "buffalo bills": "BUF",
+  "carolina panthers": "CAR",
+  "chicago bears": "CHI",
+  "cincinnati bengals": "CIN",
+  "cleveland browns": "CLE",
+  "dallas cowboys": "DAL",
+  "denver broncos": "DEN",
+  "detroit lions": "DET",
+  "green bay packers": "GB",
+  "houston texans": "HOU",
+  "indianapolis colts": "IND",
+  "jacksonville jaguars": "JAX",
+  "kansas city chiefs": "KC",
+  "las vegas raiders": "LV",
+  "los angeles chargers": "LAC",
+  "los angeles rams": "LA",
+  "miami dolphins": "MIA",
+  "minnesota vikings": "MIN",
+  "new england patriots": "NE",
+  "new orleans saints": "NO",
+  "new york giants": "NYG",
+  "new york jets": "NYJ",
+  "philadelphia eagles": "PHI",
+  "pittsburgh steelers": "PIT",
+  "san francisco 49ers": "SF",
+  "seattle seahawks": "SEA",
+  "tampa bay buccaneers": "TB",
+  "tennessee titans": "TEN",
+  "washington commanders": "WAS"
+};
+
+function helmetHtml(team) {
+  const code = NFL_TEAM_CODES[String(team || "").trim().toLowerCase()];
+  return code
+    ? `<img class="helmet" src="https://raw.githubusercontent.com/ajreinhard/data-viz/master/helmet_left/${code}.png" alt="${esc(team)} helmet" loading="lazy">`
+    : "";
+}
   const weekRef = n => doc(db, "weeks", String(n));
   const submissionRef = (n, uid) => doc(db, "submissions", `${n}_${uid}`);
   const msg = (id, text, kind="") => { const el=$(id); el.textContent=text; el.className="small "+(kind==="error"?"notice error":kind==="success"?"notice success":"muted"); };
