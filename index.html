@@ -167,6 +167,90 @@ color: transparent;
       #a6c9e8 8px
     );
 }
+    /* NFL BROADCAST SCOREBOARD */
+
+#footballScoreboard {
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto 14px;
+  background: #101b2b;
+  color: white;
+  border-radius: 8px;
+  overflow: hidden;
+  font-family: Arial, sans-serif;
+  box-shadow: 0 3px 8px rgba(0,0,0,.3);
+}
+
+.scoreboard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 12px;
+  background: #17283e;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.3px;
+}
+
+.live-indicator {
+  color: #65df8a;
+  font-size: 10px;
+}
+
+.scoreboard-main {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 18px;
+}
+
+.score-team {
+  flex: 1;
+}
+
+.score-team.right {
+  text-align: right;
+}
+
+.team-label {
+  font-size: 12px;
+  font-weight: 900;
+  color: #cbd5e1;
+  letter-spacing: 1px;
+}
+
+.team-score {
+  font-size: 34px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.score-quarter {
+  text-align: center;
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.score-quarter small {
+  display: block;
+  font-size: 9px;
+  color: #94a3b8;
+  letter-spacing: 1px;
+}
+
+.scoreboard-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #263b54;
+  padding: 9px 12px;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+#downDistance {
+  color: #facc15;
+}
   </style>
 </head>
 <body>
@@ -212,8 +296,39 @@ color: transparent;
       <div id="leaderboardContent" class="muted">No scores posted yet.</div>
     </section>
    <section id="tab-paperfootball" class="card hidden">
-  <h2>Paper Football</h2>
-  <div id="paperFootballGame">
+<h2>Paper Football</h2>
+
+<div id="footballScoreboard">
+  <div class="scoreboard-header">
+    <span>PAPER FOOTBALL LEAGUE</span>
+    <span class="live-indicator">LIVE</span>
+  </div>
+
+  <div class="scoreboard-main">
+    <div class="score-team">
+      <div class="team-label">YOU</div>
+      <div class="team-score" id="playerScore">0</div>
+    </div>
+
+    <div class="score-quarter">
+      <div id="gameQuarter">1ST</div>
+      <small>QUARTER</small>
+    </div>
+
+    <div class="score-team right">
+      <div class="team-label">CPU</div>
+      <div class="team-score" id="cpuScore">0</div>
+    </div>
+  </div>
+
+  <div class="scoreboard-footer">
+    <span id="downDistance">1ST & 10</span>
+    <span id="ballPosition">BALL ON 50</span>
+    <span id="gameClock">15:00</span>
+  </div>
+</div>
+
+<div id="paperFootballGame">
     <div id="footballField">
       <div class="end-zone">OPPONENT END ZONE</div>
       <div class="yard-line"><span>10</span></div>
