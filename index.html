@@ -259,15 +259,43 @@ try {
     if(name==="admin" && isAdmin) loadAdminEditors();
   }
 
-  async function loadWeeks() {
-    const snap=await getDocs(collection(db,"weeks"));
-    const weeks=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>Number(a.id)-Number(b.id));
-    const sel=$("weekSelect"); sel.innerHTML="";
-    weeks.forEach(w=>{ const o=document.createElement("option"); o.value=w.id; o.textContent=`Week ${w.id}`; sel.append(o); });
-    if(!weeks.length){ $("weekStatus").textContent="The administrator hasn't added a schedule yet."; $("games").innerHTML=""; $("submitPicks").disabled=true; return; }
-    currentWeek=weeks[weeks.length-1].id; sel.value=currentWeek; await loadWeek(currentWeek);
-    sel.onchange=()=>loadWeek(sel.value);
+async function loadWeeks() {
+  console.log("CHECK 1: Starting weeks collection read");
+
+  const snap = await getDocs(collection(db, "weeks"));
+
+  console.log("CHECK 2: Weeks collection read successful. Documents:", snap.size);
+
+  const weeks = snap.docs
+    .map(d => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => Number(a.id) - Number(b.id));
+
+  const sel = $("weekSelect");
+  sel.innerHTML = "";
+
+  weeks.forEach(w => {
+    const o = document.createElement("option");
+    o.value = w.id;
+    o.textContent = `Week ${w.id}`;
+    sel.append(o);
+  });
+
+  if (!weeks.length) {
+    $("weekStatus").textContent = "The administrator hasn't added a schedule yet.";
+    $("games").innerHTML = "";
+    $("submitPicks").disabled = true;
+    return;
   }
+
+  currentWeek = weeks[weeks.length - 1].id;
+  sel.value = currentWeek;
+
+  console.log("CHECK 3: Loading individual week:", currentWeek);
+
+  await loadWeek(currentWeek);
+
+  sel.onchange = () => loadWeek(sel.value);
+}
 
   async function loadWeek(n) {
     currentWeek=String(n); const snap=await getDoc(weekRef(n)); weekData=snap.exists()?snap.data():null;
