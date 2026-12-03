@@ -297,17 +297,33 @@ async function loadWeeks() {
   sel.onchange = () => loadWeek(sel.value);
 }
 
-  async function loadWeek(n) {
-    currentWeek=String(n); const snap=await getDoc(weekRef(n)); weekData=snap.exists()?snap.data():null;
-    if(!weekData) return;
-    const sub=await getDoc(submissionRef(n,currentUser.uid));
-    const submitted=sub.exists()?sub.data():null;
-    currentDraft=submitted?.picks || {};
-    $("weekStatus").textContent=submitted ? "Your picks are submitted and locked." : "Your picks are not submitted yet.";
-    $("pickInstructions").textContent=`Assign confidence values 1–${weekData.games.length}, using each number once. Your submitted picks are private.`;
-    $("submitPicks").disabled=!!submitted;
-    renderGames(weekData.games, currentDraft, !!submitted);
-  }
+async function loadWeek(n) {
+  currentWeek = String(n);
+
+  console.log("CHECK 4: Reading week document:", n);
+  const snap = await getDoc(weekRef(n));
+  console.log("CHECK 5: Week document read successful");
+
+  weekData = snap.exists() ? snap.data() : null;
+  if (!weekData) return;
+
+  console.log("CHECK 6: Checking user's submission");
+  const sub = await getDoc(submissionRef(n, currentUser.uid));
+  console.log("CHECK 7: Submission check successful");
+
+  const submitted = sub.exists() ? sub.data() : null;
+  currentDraft = submitted?.picks || {};
+
+  $("weekStatus").textContent = submitted
+    ? "Your picks are submitted and locked."
+    : "Your picks are not submitted yet.";
+
+  $("pickInstructions").textContent =
+    `Assign confidence values 1–${weekData.games.length}, using each number once. Your submitted picks are private.`;
+
+  $("submitPicks").disabled = !!submitted;
+  renderGames(weekData.games, currentDraft, !!submitted);
+}
 
   function renderGames(games,picks,locked) {
   $("games").innerHTML=games.map((g,i)=>{
