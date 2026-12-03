@@ -228,9 +228,26 @@ function helmetHtml(team) {
     $("userEmail").textContent=user.email || "";
     $("adminBadge").classList.toggle("hidden",!isAdmin);
     $("adminTab").classList.toggle("hidden",!isAdmin);
-    await loadWeeks();
-    await loadHistory();
-    await loadLeaderboard();
+try {
+  await loadWeeks();
+  console.log("SUCCESS: loadWeeks");
+} catch (error) {
+  console.error("FAILED: loadWeeks", error);
+}
+
+try {
+  await loadHistory();
+  console.log("SUCCESS: loadHistory");
+} catch (error) {
+  console.error("FAILED: loadHistory", error);
+}
+
+try {
+  await loadLeaderboard();
+  console.log("SUCCESS: loadLeaderboard");
+} catch (error) {
+  console.error("FAILED: loadLeaderboard", error);
+}
   });
 
   document.querySelectorAll("[data-tab]").forEach(b => b.onclick=()=>showTab(b.dataset.tab));
