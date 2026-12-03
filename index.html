@@ -898,5 +898,53 @@ $("savePlayerPicks").onclick = async () => {
   }
 };
 </script>
+
+<script>
+// PAPER FOOTBALL MOVEMENT - VERSION 1
+
+const footballField = document.getElementById("footballField");
+const paperBall = document.getElementById("paperBall");
+
+let startX = 0;
+let startY = 0;
+
+paperBall.style.touchAction = "none";
+
+paperBall.addEventListener("pointerdown", function(e) {
+  e.preventDefault();
+
+  startX = e.clientX;
+  startY = e.clientY;
+
+  paperBall.setPointerCapture(e.pointerId);
+});
+
+paperBall.addEventListener("pointerup", function(e) {
+  const deltaX = e.clientX - startX;
+  const deltaY = startY - e.clientY;
+
+  const fieldWidth = footballField.clientWidth;
+  const fieldHeight = footballField.clientHeight;
+
+  let currentLeft = parseFloat(paperBall.style.left) || 50;
+  let currentBottom = parseFloat(paperBall.style.bottom) || 12;
+
+  // Swipe speed controls distance
+  const horizontalMove = (deltaX / fieldWidth) * 100 * 1.5;
+  const forwardMove = (deltaY / fieldHeight) * 100 * 1.5;
+
+  // Only allow forward movement
+  currentLeft += horizontalMove;
+  currentBottom += Math.max(0, forwardMove);
+
+  // Keep the ball inside the field
+  currentLeft = Math.max(5, Math.min(95, currentLeft));
+  currentBottom = Math.max(5, Math.min(85, currentBottom));
+
+  paperBall.style.left = currentLeft + "%";
+  paperBall.style.bottom = currentBottom + "%";
+});
+</script>
+
 </body>
 </html>
