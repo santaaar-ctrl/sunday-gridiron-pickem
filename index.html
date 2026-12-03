@@ -102,35 +102,22 @@
   align-items: center;
   justify-content: center;
 }
-
 .yard-line::before,
 .yard-line::after {
   content: "";
   position: absolute;
-  width: 76%;
-  height: 100%;
-  left: 12%;
   top: 0;
-  background:
-    repeating-linear-gradient(
-      90deg,
-      transparent 0px,
-      transparent 9px,
-      rgba(255,255,255,.85) 9px,
-      rgba(255,255,255,.85) 11px
-    );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    transparent 38%,
-    black 38%,
-    black 42%,
-    transparent 42%,
-    transparent 58%,
-    black 58%,
-    black 62%,
-    transparent 62%
-  );
+  height: 100%;
+  width: 2px;
+  background: rgba(255,255,255,.85);
+}
+
+.yard-line::before {
+  left: 25%;
+}
+
+.yard-line::after {
+  right: 25%;
 }
 
 .yard-line span {
