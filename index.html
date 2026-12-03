@@ -900,18 +900,29 @@ $("savePlayerPicks").onclick = async () => {
 </script>
 
 <script>
-// PAPER FOOTBALL MOVEMENT - VERSION 1
+// PAPER FOOTBALL MOVEMENT - VERSION 2
+// Smooth gliding physics
 
 const footballField = document.getElementById("footballField");
 const paperBall = document.getElementById("paperBall");
 
 let startX = 0;
 let startY = 0;
+let velocityX = 0;
+let velocityY = 0;
+let ballX = 50;
+let ballY = 12;
+let rotation = 0;
+let animationFrame = null;
 
 paperBall.style.touchAction = "none";
+paperBall.style.left = ballX + "%";
+paperBall.style.bottom = ballY + "%";
 
 paperBall.addEventListener("pointerdown", function(e) {
   e.preventDefault();
+
+  cancelAnimationFrame(animationFrame);
 
   startX = e.clientX;
   startY = e.clientY;
@@ -923,27 +934,43 @@ paperBall.addEventListener("pointerup", function(e) {
   const deltaX = e.clientX - startX;
   const deltaY = startY - e.clientY;
 
-  const fieldWidth = footballField.clientWidth;
-  const fieldHeight = footballField.clientHeight;
+  velocityX = deltaX / 12;
+  velocityY = Math.max(0, deltaY / 12);
 
-  let currentLeft = parseFloat(paperBall.style.left) || 50;
-  let currentBottom = parseFloat(paperBall.style.bottom) || 12;
-
-  // Swipe speed controls distance
-  const horizontalMove = (deltaX / fieldWidth) * 100 * 1.5;
-  const forwardMove = (deltaY / fieldHeight) * 100 * 1.5;
-
-  // Only allow forward movement
-  currentLeft += horizontalMove;
-  currentBottom += Math.max(0, forwardMove);
-
-  // Keep the ball inside the field
-  currentLeft = Math.max(5, Math.min(95, currentLeft));
-  currentBottom = Math.max(5, Math.min(85, currentBottom));
-
-  paperBall.style.left = currentLeft + "%";
-  paperBall.style.bottom = currentBottom + "%";
+  animateBall();
 });
+
+function animateBall() {
+  function move() {
+    ballX += velocityX;
+    ballY += velocityY;
+
+    rotation += velocityX * 1.5;
+
+    ballX = Math.max(5, Math.min(95, ballX));
+    ballY = Math.max(5, Math.min(85, ballY));
+
+    paperBall.style.left = ballX + "%";
+    paperBall.style.bottom = ballY + "%";
+
+    paperBall.style.transform =
+      `translateX(-50%) rotate(${rotation}deg)`;
+
+    // Friction
+    velocityX *= 0.97;
+    velocityY *= 0.97;
+
+    if (Math.abs(velocityX) > 0.03 ||
+        Math.abs(velocityY) > 0.03) {
+      animationFrame = requestAnimationFrame(move);
+    } else {
+      velocityX = 0;
+      velocityY = 0;
+    }
+  }
+
+  animationFrame = requestAnimationFrame(move);
+}
 </script>
 
 </body>
