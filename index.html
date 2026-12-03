@@ -69,14 +69,13 @@
   overflow: hidden;
   border: 5px solid #e5e5e5;
   border-radius: 10px;
-  background:
-    repeating-linear-gradient(
-      90deg,
-      #176b35 0px,
-      #176b35 35px,
-      #1b753b 35px,
-      #1b753b 70px
-    );
+background: repeating-linear-gradient(
+  to bottom,
+  #176b35 0px,
+  #176b35 35px,
+  #1b753b 35px,
+  #1b753b 70px
+);
   box-shadow: 0 5px 15px rgba(0,0,0,.3);
 }
 
@@ -108,16 +107,22 @@
   position: absolute;
   top: 0;
   height: 100%;
-  width: 2px;
-  background: rgba(255,255,255,.85);
+  width: 3px;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255,255,255,.85) 0px,
+    rgba(255,255,255,.85) 4px,
+    transparent 4px,
+    transparent 10px
+  );
 }
 
 .yard-line::before {
-  left: 25%;
+  left: 40%;
 }
 
 .yard-line::after {
-  right: 25%;
+  right: 40%;
 }
 
 .yard-line span {
