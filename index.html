@@ -934,8 +934,8 @@ paperBall.addEventListener("pointerup", function(e) {
   const deltaX = e.clientX - startX;
   const deltaY = startY - e.clientY;
 
-  velocityX = deltaX / 12;
-  velocityY = Math.max(0, deltaY / 30);
+  velocityX = deltaX / 55;
+  velocityY = Math.max(0, deltaY / 55);
 
   animateBall();
 });
@@ -957,8 +957,8 @@ function animateBall() {
       `translateX(-50%) rotate(${rotation}deg)`;
 
     // Friction
-    velocityX *= 0.94;
-    velocityY *= 0.94;
+    velocityX *= 0.90;
+    velocityY *= 0.90;
 
     if (Math.abs(velocityX) > 0.015 ||
         Math.abs(velocityY) > 0.015) {
