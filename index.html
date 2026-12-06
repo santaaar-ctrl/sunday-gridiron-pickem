@@ -1032,6 +1032,112 @@ $("savePlayerPicks").onclick = async () => {
     msg("deleteMessage",`Error deleting week: ${e.message}`,"error");
   }
 };
+  
+// ADMIN: Reveal everyone's selected teams for a week
+$("revealPicks").onclick = async () => {
+  if (!isAdmin) return;
+
+  const n = Number($("revealWeek").value);
+
+  if (!n) {
+    msg("revealMessage", "Enter a week number first.", "error");
+    return;
+  }
+
+  try {
+    // Keep picks hidden while preparing the public records.
+    await setDoc(doc(db, "pickRevealStatus", String(n)), {
+      week: n,
+      revealed: false
+    });
+
+    const weekSnap = await getDoc(weekRef(n));
+
+    if (!weekSnap.exists()) {
+      msg("revealMessage", `Week ${n} does not exist.`, "error");
+      return;
+    }
+
+    const games = weekSnap.data().games || [];
+
+    const submissionsSnap = await getDocs(
+      query(collection(db, "submissions"), where("week", "==", n))
+    );
+
+    if (!submissionsSnap.size) {
+      msg("revealMessage", "No one has submitted picks for this week.", "error");
+      return;
+    }
+
+    // Remove any previously published version of this week's picks.
+    const oldPicks = await getDocs(
+      query(collection(db, "revealedPicks"), where("week", "==", n))
+    );
+
+    for (const d of oldPicks.docs) {
+      await deleteDoc(d.ref);
+    }
+
+    // Publish team selections only. Never include confidence values.
+    for (const submissionDoc of submissionsSnap.docs) {
+      const s = submissionDoc.data();
+
+      const teams = games.map((game, i) => {
+        const pick = s.picks?.[i];
+
+        if (pick?.winner === "away") return game.away;
+        if (pick?.winner === "home") return game.home;
+        return "";
+      });
+
+      await setDoc(doc(db, "revealedPicks", `${n}_${s.uid}`), {
+        week: n,
+        uid: s.uid,
+        displayName: s.displayName || s.email || "Family member",
+        teams
+      });
+    }
+
+    // Show the picks to everyone only after publishing is complete.
+    await setDoc(doc(db, "pickRevealStatus", String(n)), {
+      week: n,
+      revealed: true,
+      updatedAt: new Date().toISOString()
+    });
+
+    msg("revealMessage", `Week ${n} picks are now revealed!`, "success");
+
+  } catch (e) {
+    msg("revealMessage", `Error revealing picks: ${e.message}`, "error");
+  }
+};
+
+
+// ADMIN: Hide everyone's picks again
+$("hidePicks").onclick = async () => {
+  if (!isAdmin) return;
+
+  const n = Number($("revealWeek").value);
+
+  if (!n) {
+    msg("revealMessage", "Enter a week number first.", "error");
+    return;
+  }
+
+  try {
+    await setDoc(doc(db, "pickRevealStatus", String(n)), {
+      week: n,
+      revealed: false,
+      updatedAt: new Date().toISOString()
+    });
+
+    msg("revealMessage", `Week ${n} picks are hidden again.`, "success");
+
+  } catch (e) {
+    msg("revealMessage", `Error hiding picks: ${e.message}`, "error");
+  }
+};
+
 </script>
 
 <script>
