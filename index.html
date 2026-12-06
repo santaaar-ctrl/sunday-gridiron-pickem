@@ -367,6 +367,26 @@ color: transparent;
       <div id="resultsEditor"></div>
       <div class="actions"><button id="saveResults">Save results & score week</button><span id="resultMessage" class="small muted"></span></div><hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
 
+<hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
+
+<h3>Reveal Weekly Picks</h3>
+<p class="muted small">
+  Reveal everyone's selected teams to the family without showing confidence points.
+</p>
+
+<div class="admin-grid">
+  <div class="field">
+    <label for="revealWeek">Week number</label>
+    <input id="revealWeek" type="number" min="1" placeholder="14">
+  </div>
+</div>
+
+<div class="actions">
+  <button id="revealPicks">Reveal Everyone's Picks</button>
+  <button id="hidePicks" style="background:#b83232;color:white;">Hide Picks Again</button>
+  <span id="revealMessage" class="small muted"></span>
+</div>
+
 <h3>Edit a Player's Picks</h3>
 
 <div class="admin-grid">
