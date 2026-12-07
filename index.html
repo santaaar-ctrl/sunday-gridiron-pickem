@@ -517,7 +517,20 @@ function helmetHtml(team) {
     currentUser=user;
     $("signedOut").classList.toggle("hidden",!!user);
     $("app").classList.toggle("hidden",!user);
-    if (!user) return;
+    if (!user) {
+  if (window.leaderboardAutoRefresh) {
+    clearInterval(window.leaderboardAutoRefresh);
+    window.leaderboardAutoRefresh = null;
+  }
+
+  if (window.espnAutoSync) {
+    clearInterval(window.espnAutoSync);
+    window.espnAutoSync = null;
+  }
+
+  isAdmin = false;
+  return;
+}
     isAdmin = (user.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase();
     if (isAdmin) {
   // Check for NFL results every 5 minutes.
