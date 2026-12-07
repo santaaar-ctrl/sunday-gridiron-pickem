@@ -993,7 +993,48 @@ await setDoc(submissionDoc.ref, {
 
   return completedGames;
 }
+async function fetchESPNScoreboard(weekNumber) {
+  const url =
+    `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?week=${weekNumber}&seasontype=2&dates=2026`;
 
+  const response = await fetch(url);
+
+  if (!response.ok) {
+    throw new Error("Unable to retrieve ESPN scoreboard.");
+  }
+
+  const data = await response.json();
+
+  return (data.events || []).map(event => {
+    const competition = event.competitions?.[0];
+    const competitors = competition?.competitors || [];
+
+    const home = competitors.find(t => t.homeAway === "home");
+    const away = competitors.find(t => t.homeAway === "away");
+
+    if (!home || !away) return null;
+
+    const status = competition.status?.type?.name ||
+      event.status?.type?.name;
+
+    const completed =
+      competition.status?.type?.completed === true ||
+      event.status?.type?.completed === true;
+
+    const homeWon = home.winner === true;
+    const awayWon = away.winner === true;
+
+    return {
+      homeCode: home.team.abbreviation,
+      awayCode: away.team.abbreviation,
+      completed,
+      winner: completed
+        ? (homeWon ? "home" : awayWon ? "away" : null)
+        : null,
+      status
+    };
+  }).filter(Boolean);
+}
 // ADMIN: Save results and update scores, even if some games are unfinished.
 $("saveResults").onclick = async () => {
   if (!isAdmin) return;
