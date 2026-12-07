@@ -1040,6 +1040,24 @@ await setDoc(submissionDoc.ref, {
 
   return completedGames;
 }
+  async function getCurrentNFLWeek() {
+  const response = await fetch(
+    "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard"
+  );
+
+  if (!response.ok) {
+    throw new Error("Unable to retrieve the current NFL week.");
+  }
+
+  const data = await response.json();
+  const weekNumber = Number(data.week?.number);
+
+  if (!weekNumber) {
+    throw new Error("ESPN did not provide a current NFL week.");
+  }
+
+  return weekNumber;
+}
 async function fetchESPNScoreboard(weekNumber) {
   const url =
     `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?week=${weekNumber}&seasontype=2&dates=2026`;
