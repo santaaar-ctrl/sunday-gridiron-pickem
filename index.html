@@ -527,7 +527,8 @@ function helmetHtml(team) {
 
   window.espnAutoSync = setInterval(async () => {
     try {
-      const weekNumber = Number($("resultWeek").value);
+      const weekNumber = await getCurrentNFLWeek();
+$("resultWeek").value = weekNumber;
 
       if (!weekNumber) return;
 
