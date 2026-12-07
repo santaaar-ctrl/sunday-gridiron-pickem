@@ -939,13 +939,15 @@ for (const submissionDoc of submissionsSnap.docs) {
     }
   });
 
-    await setDoc(submissionDoc.ref, {
-      ...s,
-      score: completedGames > 0 ? score : null,
-      completedGames,
-      totalGames: games.length,
-      weekComplete: completedGames === games.length
-    });
+await setDoc(submissionDoc.ref, {
+  ...s,
+  score: completedGames > 0 ? score : null,
+  correct,
+  incorrect,
+  completedGames,
+  totalGames: games.length,
+  weekComplete: completedGames === games.length
+});
   }
 
   // Rebuild the season leaderboard.
