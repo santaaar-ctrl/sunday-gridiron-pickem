@@ -566,6 +566,25 @@ try {
 } catch (error) {
   console.error("FAILED: loadLeaderboard", error);
 }
+    if (isAdmin) {
+  const weekNumber = Number($("resultWeek").value);
+
+  if (weekNumber) {
+    try {
+      msg("espnMessage", "Checking ESPN results...", "info");
+
+      const result = await updateWeekResultsFromESPN(weekNumber);
+
+      msg(
+        "espnMessage",
+        `Automatic check complete. ${result.updated} games updated. ${result.completedGames} of ${result.totalGames} games are final.`,
+        "success"
+      );
+    } catch (error) {
+      msg("espnMessage", `Automatic check failed: ${error.message}`, "error");
+    }
+  }
+}
   });
 
   document.querySelectorAll("[data-tab]").forEach(b => b.onclick=()=>showTab(b.dataset.tab));
