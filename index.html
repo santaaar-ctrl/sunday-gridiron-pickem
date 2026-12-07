@@ -784,44 +784,116 @@ async function loadHistory(){
   }).join("");
 }
 
-  async function loadLeaderboard(){
-    const snap=await getDocs(collection(db,"leaderboard"));
-    const rows=snap.docs.map(d=>d.data()).sort((a,b)=>(b.total||0)-(a.total||0));
-    $("leaderboardContent").innerHTML=rows.length?`<table><thead><tr><th>Family member</th><th>Weeks scored</th><th>Total points</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.displayName)}</td><td>${r.weeksScored||0}</td><td><strong>${r.total||0}</strong></td></tr>`).join("")}</tbody></table>`:"No scores posted yet.";
+async function loadLeaderboard() {
+  const [boardSnap, subsSnap, weeksSnap] = await Promise.all([
+    getDocs(collection(db, "leaderboard")),
+    getDocs(collection(db, "submissions")),
+    getDocs(collection(db, "weeks"))
+  ]);
+
+  // SEASON STANDINGS
+  const rows = boardSnap.docs.map(d => d.data());
+
+  const seasonStats = {};
+
+  subsSnap.docs.forEach(d => {
+    const s = d.data();
+    if (s.score === null || s.score === undefined) return;
+
+    seasonStats[s.uid] ||= { correct: 0, incorrect: 0 };
+
+    seasonStats[s.uid].correct += Number(s.correct || 0);
+    seasonStats[s.uid].incorrect += Number(s.incorrect || 0);
+  });
+
+  rows.sort((a, b) => (b.total || 0) - (a.total || 0));
+
+  // WEEKLY CHAMPIONS
+  const champions = [];
+
+  const weeks = weeksSnap.docs.map(d => ({
+    number: Number(d.id),
+    games: d.data().games || []
+  })).sort((a, b) => b.number - a.number);
+
+  for (const week of weeks) {
+    const games = week.games;
+
+    if (!games.length ||
+        !games.every(g => ["home", "away"].includes(g.winner))) {
+      continue;
+    }
+
+    const players = subsSnap.docs
+      .map(d => d.data())
+      .filter(s => Number(s.week) === week.number && s.picks);
+
+    if (!players.length) continue;
+
+    const scores = players.map(s => {
+      let score = 0;
+
+      games.forEach((g, i) => {
+        if (s.picks?.[i]?.winner === g.winner) {
+          score += Number(s.picks[i].confidence || 0);
+        }
+      });
+
+      return { name: s.displayName, score };
+    });
+
+    const highest = Math.max(...scores.map(s => s.score));
+
+    champions.push({
+      week: week.number,
+      winners: scores.filter(s => s.score === highest),
+      score: highest
+    });
   }
 
-  async function loadAdminEditors(){
-    if(!isAdmin)return;
-    const n=Number($("adminWeek").value||currentWeek||1);
-    $("adminWeek").value=n; $("resultWeek").value=n;
-    const snap=await getDoc(weekRef(n)); const data=snap.exists()?snap.data():{games:[]};
-    $("gameCount").value=data.games.length||1;
-    renderAdminGames(data.games);
-    renderResults(data);
-  }
-  $("adminWeek").onchange=loadAdminEditors;
-  $("gameCount").onchange=()=>renderAdminGames([]);
-  function renderAdminGames(existing){
-    const count=Math.max(1,Math.min(20,Number($("gameCount").value||1)));
-    $("adminGames").innerHTML=Array.from({length:count},(_,i)=>`<div class="card"><strong>Game ${i+1}</strong><div class="admin-grid"><div class="field"><label>Away team</label><input data-away="${i}" value="${esc(existing[i]?.away||"")}"></div><div class="field"><label>Home team</label><input data-home="${i}" value="${esc(existing[i]?.home||"")}"></div><div class="field"><label>Kickoff (optional)</label><input data-kick="${i}" value="${esc(existing[i]?.kickoff||"")}" placeholder="Sun 1:00 PM"></div></div></div>`).join("");
-  }
-  $("saveWeek").onclick=async()=>{
-    const n=Number($("adminWeek").value), count=Number($("gameCount").value);
-      
-    const games=Array.from({length:count},(_,i)=>{
-const away=document.querySelector(`[data-away="${i}"]`);
-const home=document.querySelector(`[data-home="${i}"]`);
-const kick=document.querySelector(`[data-kick="${i}"]`);
-      return {
-        away:away?.value.trim()||"",
-        home:home?.value.trim()||"",
-        kickoff:kick?.value.trim()||""
-      };
-    });
-    if(!n||games.some(g=>!g.away||!g.home)){msg("adminMessage","Enter a week number and both teams for every game.","error");return;}
-    await setDoc(weekRef(n),{games,updatedAt:new Date().toISOString()});
-    msg("adminMessage",`Week ${n} saved.`,"success");await loadWeeks();$("weekSelect").value=String(n);await loadWeek(n);
-  };
+  // DISPLAY
+  $("leaderboardContent").innerHTML = `
+    <h3>Season Leaderboard</h3>
+
+    ${rows.length ? `
+      <table>
+        <thead>
+          <tr>
+            <th>Family member</th>
+            <th>Correct</th>
+            <th>Incorrect</th>
+            <th>Weeks scored</th>
+            <th>Total points</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map(r => `
+            <tr>
+              <td>${esc(r.displayName)}</td>
+              <td>${seasonStats[r.uid]?.correct || 0}</td>
+              <td>${seasonStats[r.uid]?.incorrect || 0}</td>
+              <td>${r.weeksScored || 0}</td>
+              <td><strong>${r.total || 0}</strong></td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    ` : "No scores posted yet."}
+
+    <h3 style="margin-top:28px;">Weekly Champions 🏆</h3>
+
+    ${champions.length ? champions.map(c => `
+      <div class="card" style="margin-bottom:10px;">
+        <strong>Week ${c.week}</strong>
+        <div style="margin-top:6px;">
+          ${c.winners.map(w => `
+            <div>🏆 ${esc(w.name)} — ${w.score} points</div>
+          `).join("")}
+        </div>
+      </div>
+    `).join("") : "<p class='small muted'>No weekly champions yet. Champions appear when all games in a week are final.</p>"}
+  `;
+}
   $("resultWeek").onchange=async()=>{const s=await getDoc(weekRef($("resultWeek").value));renderResults(s.exists()?s.data():{games:[]});};
   function renderResults(data){
     $("resultsEditor").innerHTML=(data.games||[]).map((g,i)=>`<div class="card"><strong>${esc(g.away)} @ ${esc(g.home)}</strong><div class="field"><label>Winning team</label><select data-winner="${i}"><option value="">Not entered</option><option value="away">${esc(g.away)}</option><option value="home">${esc(g.home)}</option></select></div></div>`).join("");
