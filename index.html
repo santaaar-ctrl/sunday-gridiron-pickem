@@ -1187,6 +1187,31 @@ $("saveResults").onclick = async () => {
     msg("resultMessage", `Error updating scores: ${e.message}`, "error");
   }
 };
+  $("syncESPN").onclick = async () => {
+  if (!isAdmin) return;
+
+  try {
+    const n = Number($("resultWeek").value);
+
+    if (!n) {
+      msg("espnMessage", "Enter a week number first.", "error");
+      return;
+    }
+
+    msg("espnMessage", "Checking ESPN results...", "info");
+
+    const result = await updateWeekResultsFromESPN(n);
+
+    msg(
+      "espnMessage",
+      `Updated ${result.updated} games. ${result.completedGames} of ${result.totalGames} games are final. Scores and leaderboard refreshed.`,
+      "success"
+    );
+
+  } catch (e) {
+    msg("espnMessage", `ESPN update failed: ${e.message}`, "error");
+  }
+};
   // ADMIN: Load and edit a player's submitted picks
 let adminEditingGames = [];
 let adminEditingWeek = null;
