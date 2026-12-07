@@ -568,7 +568,8 @@ try {
   console.error("FAILED: loadLeaderboard", error);
 }
     if (isAdmin) {
-  const weekNumber = Number($("resultWeek").value);
+ const weekNumber = await getCurrentNFLWeek();
+$("resultWeek").value = weekNumber;
 
   if (weekNumber) {
     try {
