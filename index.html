@@ -488,6 +488,11 @@ const firebaseConfig = {
   "tennessee titans": "TEN",
   "washington commanders": "WAS"
 };
+  const ESPN_TEAM_CODES = {
+  ...NFL_TEAM_CODES,
+  "los angeles rams": "LAR",
+  "washington commanders": "WSH"
+};
 
 function helmetHtml(team) {
   const code = NFL_TEAM_CODES[String(team || "").trim().toLowerCase()];
