@@ -1073,6 +1073,77 @@ async function fetchESPNScoreboard(weekNumber) {
 
 // Temporary testing access
 window.previewESPNMatches = previewESPNMatches;
+  
+async function updateWeekResultsFromESPN(weekNumber) {
+  const ref = weekRef(weekNumber);
+  const snap = await getDoc(ref);
+
+  if (!snap.exists()) {
+    throw new Error("That week does not exist.");
+  }
+
+  const weekData = snap.data();
+  const games = weekData.games || [];
+  const espnGames = await fetchESPNScoreboard(weekNumber);
+
+  let updated = 0;
+  let unmatched = 0;
+
+  const updatedGames = games.map(game => {
+    const homeCode =
+      ESPN_TEAM_CODES[String(game.home || "").trim().toLowerCase()];
+
+    const awayCode =
+      ESPN_TEAM_CODES[String(game.away || "").trim().toLowerCase()];
+
+    const espnGame = espnGames.find(g =>
+      g.homeCode === homeCode &&
+      g.awayCode === awayCode
+    );
+
+    if (!espnGame) {
+      unmatched++;
+      return game;
+    }
+
+    // Only use confirmed final results with a valid winner.
+    if (
+      espnGame.completed &&
+      ["home", "away"].includes(espnGame.winner)
+    ) {
+      if (game.winner !== espnGame.winner) {
+        updated++;
+      }
+
+      return {
+        ...game,
+        winner: espnGame.winner
+      };
+    }
+
+    // Leave unfinished games unchanged.
+    return game;
+  });
+
+  await setDoc(ref, {
+    ...weekData,
+    games: updatedGames,
+    updatedAt: new Date().toISOString()
+  });
+
+  const completedGames = await recalculateWeekScores(weekNumber);
+
+  await loadHistory();
+  await loadLeaderboard();
+
+  return {
+    updated,
+    unmatched,
+    completedGames,
+    totalGames: games.length
+  };
+}
+
 // ADMIN: Save results and update scores, even if some games are unfinished.
 $("saveResults").onclick = async () => {
   if (!isAdmin) return;
