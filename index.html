@@ -827,32 +827,117 @@ const kick=document.querySelector(`[data-kick="${i}"]`);
     $("resultsEditor").innerHTML=(data.games||[]).map((g,i)=>`<div class="card"><strong>${esc(g.away)} @ ${esc(g.home)}</strong><div class="field"><label>Winning team</label><select data-winner="${i}"><option value="">Not entered</option><option value="away">${esc(g.away)}</option><option value="home">${esc(g.home)}</option></select></div></div>`).join("");
     (data.games||[]).forEach((g,i)=>{const s=document.querySelector(`[data-winner="${i}"]`);if(s&&g.winner)s.value=g.winner;});
   }
-  $("saveResults").onclick=async()=>{
-    const n=Number($("resultWeek").value), ref=weekRef(n), snap=await getDoc(ref);
-    if(!snap.exists()){msg("resultMessage","That week doesn't exist yet.","error");return;}
-    const data=snap.data(), winners=data.games.map((g,i)=>document.querySelector(`[data-winner="${i}"]`)?.value||"");
-    if(winners.some(x=>!x)){msg("resultMessage","Enter a winner for every game before scoring.","error");return;}
-    data.games=data.games.map((g,i)=>({...g,winner:winners[i]}));
-    await setDoc(ref,data);
-    const subs=await getDocs(collection(db,"submissions"));
-    const all=subs.docs.map(d=>({id:d.id,...d.data()})).filter(s=>s.week===n);
-    const totals={};
-    for(const s of all){
-      let score=0;
-      data.games.forEach((g,i)=>{if(s.picks?.[i]?.winner===g.winner)score+=Number(s.picks[i].confidence||0);});
-      await setDoc(doc(db,"submissions",s.id),{...s,score});
-      const key=s.uid; totals[key] ||= {uid:key,displayName:s.displayName,total:0,weeksScored:0};
-      totals[key].total+=score; totals[key].weeksScored++;
-    }
-    // Recalculate season totals across every scored submission to avoid double-counting.
-    const fresh=await getDocs(collection(db,"submissions")), aggregate={};
-    fresh.docs.map(d=>d.data()).filter(s=>s.score!==null&&s.score!==undefined).forEach(s=>{
-      aggregate[s.uid] ||= {uid:s.uid,displayName:s.displayName,total:0,weeksScored:0};
-      aggregate[s.uid].total+=s.score;aggregate[s.uid].weeksScored++;
+async function recalculateWeekScores(n) {
+  const ref = weekRef(n);
+  const snap = await getDoc(ref);
+
+  if (!snap.exists()) {
+    throw new Error("That week does not exist.");
+  }
+
+  const games = snap.data().games || [];
+  const completedGames = games.filter(g =>
+    ["home", "away"].includes(g.winner)
+  ).length;
+
+  const submissionsSnap = await getDocs(
+    query(collection(db, "submissions"), where("week", "==", Number(n)))
+  );
+
+  // Recalculate each player's score using completed games only.
+  for (const submissionDoc of submissionsSnap.docs) {
+    const s = submissionDoc.data();
+    let score = 0;
+
+    games.forEach((g, i) => {
+      if (
+        ["home", "away"].includes(g.winner) &&
+        s.picks?.[i]?.winner === g.winner
+      ) {
+        score += Number(s.picks[i].confidence || 0);
+      }
     });
-    for(const r of Object.values(aggregate)) await setDoc(doc(db,"leaderboard",r.uid),r);
-    msg("resultMessage",`Week ${n} scored. Leaderboard updated.`,"success");await loadHistory();await loadLeaderboard();
-  };
+
+    await setDoc(submissionDoc.ref, {
+      ...s,
+      score: completedGames > 0 ? score : null,
+      completedGames,
+      totalGames: games.length,
+      weekComplete: completedGames === games.length
+    });
+  }
+
+  // Rebuild the season leaderboard.
+  const allSubs = await getDocs(collection(db, "submissions"));
+  const aggregate = {};
+
+  allSubs.docs.map(d => d.data())
+    .filter(s => s.score !== null && s.score !== undefined)
+    .forEach(s => {
+      aggregate[s.uid] ||= {
+        uid: s.uid,
+        displayName: s.displayName,
+        total: 0,
+        weeksScored: 0
+      };
+
+      aggregate[s.uid].total += Number(s.score || 0);
+      aggregate[s.uid].weeksScored++;
+    });
+
+  // Remove outdated leaderboard totals.
+  const oldBoard = await getDocs(collection(db, "leaderboard"));
+
+  for (const d of oldBoard.docs) {
+    await deleteDoc(d.ref);
+  }
+
+  // Save the new leaderboard.
+  for (const r of Object.values(aggregate)) {
+    await setDoc(doc(db, "leaderboard", r.uid), r);
+  }
+
+  return completedGames;
+}
+
+// ADMIN: Save results and update scores, even if some games are unfinished.
+$("saveResults").onclick = async () => {
+  if (!isAdmin) return;
+
+  try {
+    const n = Number($("resultWeek").value);
+    const ref = weekRef(n);
+    const snap = await getDoc(ref);
+
+    if (!n || !snap.exists()) {
+      msg("resultMessage", "That week doesn't exist yet.", "error");
+      return;
+    }
+
+    const data = snap.data();
+
+    data.games = data.games.map((g, i) => ({
+      ...g,
+      winner: document.querySelector(`[data-winner="${i}"]`)?.value || null
+    }));
+
+    await setDoc(ref, data);
+
+    const completedGames = await recalculateWeekScores(n);
+
+    msg(
+      "resultMessage",
+      `${completedGames} of ${data.games.length} games have results. Scores and leaderboard updated.`,
+      "success"
+    );
+
+    await loadHistory();
+    await loadLeaderboard();
+
+  } catch (e) {
+    msg("resultMessage", `Error updating scores: ${e.message}`, "error");
+  }
+};
   // ADMIN: Load and edit a player's submitted picks
 let adminEditingGames = [];
 let adminEditingWeek = null;
