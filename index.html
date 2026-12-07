@@ -917,18 +917,27 @@ async function recalculateWeekScores(n) {
   );
 
   // Recalculate each player's score using completed games only.
-  for (const submissionDoc of submissionsSnap.docs) {
-    const s = submissionDoc.data();
-    let score = 0;
+for (const submissionDoc of submissionsSnap.docs) {
+  const s = submissionDoc.data();
 
-    games.forEach((g, i) => {
-      if (
-        ["home", "away"].includes(g.winner) &&
-        s.picks?.[i]?.winner === g.winner
-      ) {
-        score += Number(s.picks[i].confidence || 0);
-      }
-    });
+  let score = 0;
+  let correct = 0;
+  let incorrect = 0;
+
+  games.forEach((g, i) => {
+    if (!["home", "away"].includes(g.winner)) return;
+
+    const playerPick = s.picks?.[i]?.winner;
+
+    if (!["home", "away"].includes(playerPick)) return;
+
+    if (playerPick === g.winner) {
+      correct++;
+      score += Number(s.picks[i].confidence || 0);
+    } else {
+      incorrect++;
+    }
+  });
 
     await setDoc(submissionDoc.ref, {
       ...s,
