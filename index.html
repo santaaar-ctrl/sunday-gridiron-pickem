@@ -573,6 +573,72 @@ async function loadWeeks() {
   sel.onchange = () => loadWeek(sel.value);
 }
 
+async function loadFamilyPicks(n, games) {
+  const section = $("familyPicksSection");
+  const content = $("familyPicksContent");
+  const status = $("familyPicksStatus");
+
+  // Keep the display hidden until we confirm the week is revealed.
+  section.classList.add("hidden");
+  content.innerHTML = "";
+
+  const statusSnap = await getDoc(
+    doc(db, "pickRevealStatus", String(n))
+  );
+
+  if (!statusSnap.exists() || !statusSnap.data().revealed) {
+    return;
+  }
+
+  const picksSnap = await getDocs(
+    query(collection(db, "revealedPicks"), where("week", "==", n))
+  );
+
+  if (!picksSnap.size) {
+    return;
+  }
+
+  const players = picksSnap.docs.map(d => d.data());
+
+  status.textContent = "See who in the family picked each team. Confidence points are hidden.";
+
+  content.innerHTML = games.map((game, i) => {
+    const awayNames = players
+      .filter(p => p.teams?.[i] === game.away)
+      .map(p => p.displayName);
+
+    const homeNames = players
+      .filter(p => p.teams?.[i] === game.home)
+      .map(p => p.displayName);
+
+    return `
+      <div class="card" style="margin-bottom:14px;">
+        <h3>${esc(game.away)} vs. ${esc(game.home)}</h3>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+
+          <div>
+            ${helmetHtml(game.away)}
+            <strong>${esc(game.away)}</strong>
+            <div class="small muted">${awayNames.length} ${awayNames.length === 1 ? "pick" : "picks"}</div>
+            <div class="small">${awayNames.length ? awayNames.map(esc).join(", ") : "Nobody picked this team"}</div>
+          </div>
+
+          <div>
+            ${helmetHtml(game.home)}
+            <strong>${esc(game.home)}</strong>
+            <div class="small muted">${homeNames.length} ${homeNames.length === 1 ? "pick" : "picks"}</div>
+            <div class="small">${homeNames.length ? homeNames.map(esc).join(", ") : "Nobody picked this team"}</div>
+          </div>
+
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  section.classList.remove("hidden");
+}
+
 async function loadWeek(n) {
   currentWeek = String(n);
 
@@ -599,6 +665,8 @@ async function loadWeek(n) {
 
   $("submitPicks").disabled = !!submitted;
   renderGames(weekData.games, currentDraft, !!submitted);
+
+  await loadFamilyPicks(n, weekData.games);
 }
 
   function renderGames(games,picks,locked) {
