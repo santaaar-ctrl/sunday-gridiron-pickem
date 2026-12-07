@@ -948,6 +948,12 @@ await setDoc(submissionDoc.ref, {
   totalGames: games.length,
   weekComplete: completedGames === games.length
 });
+  console.log("SCORING CHECK:", {
+  player: s.displayName,
+  score,
+  correct,
+  incorrect
+});
   }
 
   // Rebuild the season leaderboard.
