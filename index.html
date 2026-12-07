@@ -1035,6 +1035,44 @@ async function fetchESPNScoreboard(weekNumber) {
     };
   }).filter(Boolean);
 }
+  async function previewESPNMatches(weekNumber) {
+  const snap = await getDoc(weekRef(weekNumber));
+
+  if (!snap.exists()) {
+    throw new Error("That week does not exist in Firestore.");
+  }
+
+  const scheduledGames = snap.data().games || [];
+  const espnGames = await fetchESPNScoreboard(weekNumber);
+
+  const matches = scheduledGames.map((game, index) => {
+    const homeCode =
+      ESPN_TEAM_CODES[String(game.home || "").trim().toLowerCase()];
+
+    const awayCode =
+      ESPN_TEAM_CODES[String(game.away || "").trim().toLowerCase()];
+
+    const espnGame = espnGames.find(g =>
+      g.homeCode === homeCode &&
+      g.awayCode === awayCode
+    );
+
+    return {
+      game: index + 1,
+      matchup: `${game.away} at ${game.home}`,
+      matched: Boolean(espnGame),
+      completed: espnGame?.completed || false,
+      winner: espnGame?.winner || "Not final",
+      status: espnGame?.status || "No match"
+    };
+  });
+
+  console.table(matches);
+  return matches;
+}
+
+// Temporary testing access
+window.previewESPNMatches = previewESPNMatches;
 // ADMIN: Save results and update scores, even if some games are unfinished.
 $("saveResults").onclick = async () => {
   if (!isAdmin) return;
