@@ -519,6 +519,29 @@ function helmetHtml(team) {
     $("app").classList.toggle("hidden",!user);
     if (!user) return;
     isAdmin = (user.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase();
+    if (isAdmin) {
+  // Check for NFL results every 5 minutes.
+  if (window.espnAutoSync) {
+    clearInterval(window.espnAutoSync);
+  }
+
+  window.espnAutoSync = setInterval(async () => {
+    try {
+      const weekNumber = Number($("resultWeek").value);
+
+      if (!weekNumber) return;
+
+      console.log("Checking ESPN results for Week", weekNumber);
+
+      const result = await updateWeekResultsFromESPN(weekNumber);
+
+      console.log("ESPN automatic update:", result);
+
+    } catch (error) {
+      console.error("ESPN automatic update failed:", error);
+    }
+  }, 5 * 60 * 1000);
+}
     $("userName").textContent=user.displayName || "Signed in";
     $("userEmail").textContent=user.email || "";
     $("adminBadge").classList.toggle("hidden",!isAdmin);
