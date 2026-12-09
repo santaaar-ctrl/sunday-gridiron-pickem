@@ -1667,6 +1667,125 @@ $("hidePicks").onclick = async () => {
     msg("revealMessage", `Error hiding picks: ${e.message}`, "error");
   }
 };
+  // ADMIN: Generate weekly schedule entry fields
+function renderAdminGames(existingGames = []) {
+  const count = Math.min(20, Math.max(0, Number($("gameCount").value) || 0));
+
+  $("adminGames").innerHTML = Array.from({ length: count }, (_, i) => {
+    const game = existingGames[i] || {};
+
+    return `
+      <div class="card">
+        <h3>Game ${i + 1}</h3>
+        <div class="admin-grid">
+          <div class="field">
+            <label>Away team</label>
+            <input data-admin-away="${i}" value="${esc(game.away || "")}" placeholder="Away team">
+          </div>
+          <div class="field">
+            <label>Home team</label>
+            <input data-admin-home="${i}" value="${esc(game.home || "")}" placeholder="Home team">
+          </div>
+          <div class="field">
+            <label>Kickoff (optional)</label>
+            <input data-admin-kickoff="${i}" value="${esc(game.kickoff || "")}" placeholder="Sunday 1:00 PM">
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+$("gameCount").oninput = () => renderAdminGames();
+
+// Load an existing schedule when a week number is entered.
+$("adminWeek").onchange = async () => {
+  const n = Number($("adminWeek").value);
+  if (!n) return;
+
+  try {
+    const snap = await getDoc(weekRef(n));
+
+    if (snap.exists()) {
+      const games = snap.data().games || [];
+      $("gameCount").value = games.length;
+      renderAdminGames(games);
+      msg("adminMessage", `Loaded Week ${n}.`, "success");
+    } else {
+      renderAdminGames();
+      msg("adminMessage", `Week ${n} is new. Enter its games.`, "info");
+    }
+  } catch (e) {
+    msg("adminMessage", e.message, "error");
+  }
+};
+
+// Reload the editor when opening the Admin tab.
+async function loadAdminEditors() {
+  const n = Number($("adminWeek").value);
+  if (!n) return;
+
+  const snap = await getDoc(weekRef(n));
+
+  if (snap.exists()) {
+    const games = snap.data().games || [];
+    $("gameCount").value = games.length;
+    renderAdminGames(games);
+  }
+}
+
+// Save the weekly schedule to Firestore.
+$("saveWeek").onclick = async () => {
+  if (!isAdmin) return;
+
+  try {
+    const n = Number($("adminWeek").value);
+    const count = Number($("gameCount").value);
+
+    if (!n || count < 1 || count > 20) {
+      msg("adminMessage", "Enter a week number and a game count between 1 and 20.", "error");
+      return;
+    }
+
+    const existingSnap = await getDoc(weekRef(n));
+    const oldGames = existingSnap.exists()
+      ? existingSnap.data().games || []
+      : [];
+
+    const games = Array.from({ length: count }, (_, i) => {
+      const away = document.querySelector(`[data-admin-away="${i}"]`)?.value.trim();
+      const home = document.querySelector(`[data-admin-home="${i}"]`)?.value.trim();
+      const kickoff = document.querySelector(`[data-admin-kickoff="${i}"]`)?.value.trim() || "";
+
+      if (!away || !home) {
+        throw new Error(`Enter both teams for Game ${i + 1}.`);
+      }
+
+      const old = oldGames[i];
+      const winner = old && old.away === away && old.home === home
+        ? old.winner || null
+        : null;
+
+      return { away, home, kickoff, winner };
+    });
+
+    await setDoc(weekRef(n), {
+      games,
+      updatedAt: new Date().toISOString()
+    });
+
+    msg("adminMessage", `Week ${n} saved successfully with ${games.length} games!`, "success");
+
+    await loadWeeks();
+
+    if (Number($("resultWeek").value) === n) {
+      renderResults({ games });
+    }
+
+  } catch (e) {
+    msg("adminMessage", e.message, "error");
+  }
+};
 
 </script>
 
