@@ -872,24 +872,60 @@ async function loadLeaderboard() {
 
   // SEASON STANDINGS
   const rows = boardSnap.docs.map(d => d.data());
-
   const seasonStats = {};
 
-  subsSnap.docs.forEach(d => {
-    const s = d.data();
+  const submissions = subsSnap.docs.map(d => d.data());
+
+  submissions.forEach(s => {
     if (s.score === null || s.score === undefined) return;
-
     seasonStats[s.uid] ||= { correct: 0, incorrect: 0 };
-
     seasonStats[s.uid].correct += Number(s.correct || 0);
     seasonStats[s.uid].incorrect += Number(s.incorrect || 0);
   });
 
-  rows.sort((a, b) => (b.total || 0) - (a.total || 0));
+  // CURRENT WEEK SCORE: award confidence points only for games with final results.
+  let activeWeek = null;
+  try {
+    activeWeek = await getCurrentNFLWeek();
+  } catch (error) {
+    console.warn("Could not determine the current NFL week:", error);
+  }
+
+  const currentWeekDoc = activeWeek === null
+    ? null
+    : weeksSnap.docs.find(d => Number(d.id) === Number(activeWeek));
+
+  const currentGames = currentWeekDoc?.data()?.games || [];
+
+  rows.forEach(r => {
+    let currentWeekScore = 0;
+    const submission = submissions.find(s =>
+      s.uid === r.uid && Number(s.week) === Number(activeWeek)
+    );
+
+    if (submission?.picks) {
+      currentGames.forEach((game, i) => {
+        if (
+          ["home", "away"].includes(game.winner) &&
+          submission.picks?.[i]?.winner === game.winner
+        ) {
+          currentWeekScore += Number(submission.picks[i].confidence || 0);
+        }
+      });
+    }
+
+    r.currentWeekScore = currentWeekScore;
+  });
+
+  // Current-week points determine order; season total breaks ties.
+  rows.sort((a, b) =>
+    (b.currentWeekScore - a.currentWeekScore) ||
+    ((b.total || 0) - (a.total || 0)) ||
+    String(a.displayName || "").localeCompare(String(b.displayName || ""))
+  );
 
   // WEEKLY CHAMPIONS
   const champions = [];
-
   const weeks = weeksSnap.docs.map(d => ({
     number: Number(d.id),
     games: d.data().games || []
@@ -903,26 +939,22 @@ async function loadLeaderboard() {
       continue;
     }
 
-    const players = subsSnap.docs
-      .map(d => d.data())
+    const players = submissions
       .filter(s => Number(s.week) === week.number && s.picks);
 
     if (!players.length) continue;
 
     const scores = players.map(s => {
       let score = 0;
-
       games.forEach((g, i) => {
         if (s.picks?.[i]?.winner === g.winner) {
           score += Number(s.picks[i].confidence || 0);
         }
       });
-
       return { name: s.displayName, score };
     });
 
     const highest = Math.max(...scores.map(s => s.score));
-
     champions.push({
       week: week.number,
       winners: scores.filter(s => s.score === highest),
@@ -942,6 +974,7 @@ async function loadLeaderboard() {
             <th>Correct</th>
             <th>Incorrect</th>
             <th>Weeks scored</th>
+            <th>Current week${activeWeek ? ` (Week ${activeWeek})` : ""}</th>
             <th>Total points</th>
           </tr>
         </thead>
@@ -952,6 +985,7 @@ async function loadLeaderboard() {
               <td>${seasonStats[r.uid]?.correct || 0}</td>
               <td>${seasonStats[r.uid]?.incorrect || 0}</td>
               <td>${r.weeksScored || 0}</td>
+              <td>${r.currentWeekScore || 0}</td>
               <td><strong>${r.total || 0}</strong></td>
             </tr>
           `).join("")}
