@@ -53,203 +53,44 @@
     label { display:block; font-size:.85rem; font-weight:700; margin-bottom:5px }
     .field { margin-bottom:10px }
     @media(max-width:540px) { main { margin-top:12px } .game { gap:6px } .team { flex-direction:column; font-size:.82rem; min-height:84px } .team .name { font-size:.9rem } }
-  /* PAPER FOOTBALL FIELD */
-#paperFootballGame {
+  /* RETRO GAME EMBED */
+.retro-game-frame {
   width: 100%;
-  max-width: 430px;
-  margin: 0 auto;
-}
-
-#footballField {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 680px;
+  max-width: 900px;
+  aspect-ratio: 4 / 3;
+  margin: 14px auto;
   overflow: hidden;
-  border: 5px solid #e5e5e5;
+  border: 3px solid #1b3526;
   border-radius: 10px;
-background: repeating-linear-gradient(
-  to bottom,
-  #176b35 0px,
-  #176b35 35px,
-  #1b753b 35px,
-  #1b753b 70px
-);
-  box-shadow: 0 5px 15px rgba(0,0,0,.3);
+  background: #101820;
+  box-shadow: 0 5px 15px rgba(0,0,0,.22);
 }
-
-.end-zone {
-  flex: 0 0 11%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  background: #163d73;
-  font-weight: 900;
-  font-size: 15px;
-  letter-spacing: 2px;
-  text-align: center;
-  border: 3px solid white;
-}
-
-.yard-line {
-  position: relative;
-  flex: 1;
-  border-top: 2px solid rgba(255,255,255,.85);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.yard-line::before,
-.yard-line::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  height: 100%;
-  width: 3px;
-  background: repeating-linear-gradient(
-    to bottom,
-    rgba(255,255,255,.85) 0px,
-    rgba(255,255,255,.85) 4px,
-    transparent 4px,
-    transparent 16px
-  );
-}
-
-.yard-line::before {
-  left: 40%;
-}
-
-.yard-line::after {
-  right: 40%;
-}
-
-.yard-line span {
-  color: rgba(255,255,255,.9);
-  font-size: 17px;
-  font-weight: 900;
-  text-shadow: 1px 1px 2px #000;
-}
-
-/* SIMPLE NOTEBOOK PAPER FOOTBALL */
-#paperBall {
-  position: absolute;
-  z-index: 5;
-  bottom: 12%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 45px;
-  height: 38px;
-  font-size: 0;
-line-height: 0;
-color: transparent;
-
-  clip-path: polygon(
-    50% 0%,
-    100% 100%,
-    0% 100%
-  );
-
-  background:
-    linear-gradient(
-      90deg,
-      transparent 16%,
-      #d66b6b 17%,
-      #d66b6b 19%,
-      transparent 20%
-    ),
-    repeating-linear-gradient(
-      to bottom,
-      #fffdf5 0px,
-      #fffdf5 6px,
-      #a6c9e8 7px,
-      #a6c9e8 8px
-    );
-}
-    /* NFL BROADCAST SCOREBOARD */
-
-#footballScoreboard {
-  width: 100%;
-  max-width: 430px;
-  margin: 0 auto 14px;
-  background: #101b2b;
-  color: white;
-  border-radius: 8px;
-  overflow: hidden;
-  font-family: Arial, sans-serif;
-  box-shadow: 0 3px 8px rgba(0,0,0,.3);
-}
-
-.scoreboard-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 7px 12px;
-  background: #17283e;
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 1.3px;
-}
-
-.live-indicator {
-  color: #65df8a;
-  font-size: 10px;
-}
-
-.scoreboard-main {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 9px 18px;
-}
-
-.score-team {
-  flex: 1;
-}
-
-.score-team.right {
-  text-align: right;
-}
-
-.team-label {
-  font-size: 12px;
-  font-weight: 900;
-  color: #cbd5e1;
-  letter-spacing: 1px;
-}
-
-.team-score {
-  font-size: 34px;
-  font-weight: 900;
-  line-height: 1.1;
-}
-
-.score-quarter {
-  text-align: center;
-  font-size: 17px;
-  font-weight: 900;
-}
-
-.score-quarter small {
+.retro-game-frame iframe {
   display: block;
-  font-size: 9px;
-  color: #94a3b8;
-  letter-spacing: 1px;
+  width: 100%;
+  height: 100%;
+  border: 0;
 }
-
-.scoreboard-footer {
+.retro-game-actions {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
-  background: #263b54;
-  padding: 9px 12px;
-  font-size: 11px;
-  font-weight: 900;
+  gap: 10px;
+  margin-top: 12px;
 }
-
-#downDistance {
-  color: #facc15;
+.retro-game-link {
+  display: inline-block;
+  padding: 10px 15px;
+  border-radius: 7px;
+  background: #e1b72e;
+  color: #17251b;
+  font-weight: 800;
+  text-decoration: none;
+  text-transform: uppercase;
+  letter-spacing: .035em;
+}
+@media(max-width:600px) {
+  .retro-game-frame { aspect-ratio: 4 / 3; border-width: 2px; }
 }
     /* Smaller helmets in the Family Picks display */
 #familyPicksContent img.helmet {
@@ -284,7 +125,7 @@ color: transparent;
       <button class="active" data-tab="picks">Make Picks</button>
       <button data-tab="history">My Picks & Results</button>
       <button data-tab="leaderboard">Leaderboard</button>
-      <button data-tab="paperfootball">Paper Football</button>
+      <button data-tab="retrogame">Retro Game</button>
       <button data-tab="admin" id="adminTab" class="hidden">Admin</button>
     </div>
     <section id="tab-picks" class="card">
@@ -311,56 +152,23 @@ color: transparent;
       <h2>Season Leaderboard</h2>
       <div id="leaderboardContent" class="muted">No scores posted yet.</div>
     </section>
-   <section id="tab-paperfootball" class="card hidden">
-<h2>Paper Football</h2>
-
-<div id="footballScoreboard">
-  <div class="scoreboard-header">
-    <span>PAPER FOOTBALL LEAGUE</span>
-    <span class="live-indicator">LIVE</span>
-  </div>
-
-  <div class="scoreboard-main">
-    <div class="score-team">
-      <div class="team-label">YOU</div>
-      <div class="team-score" id="playerScore">0</div>
-    </div>
-
-    <div class="score-quarter">
-      <div id="gameQuarter">1ST</div>
-      <small>QUARTER</small>
-    </div>
-
-    <div class="score-team right">
-      <div class="team-label">CPU</div>
-      <div class="team-score" id="cpuScore">0</div>
-    </div>
-  </div>
-
-  <div class="scoreboard-footer">
-    <span id="downDistance">1ST & 10</span>
-    <span id="ballPosition">BALL ON 50</span>
-    <span id="gameClock">15:00</span>
-  </div>
-</div>
-
-<div id="paperFootballGame">
-    <div id="footballField">
-      <div class="end-zone">OPPONENT END ZONE</div>
-      <div class="yard-line"><span>10</span></div>
-      <div class="yard-line"><span>20</span></div>
-      <div class="yard-line"><span>30</span></div>
-      <div class="yard-line"><span>40</span></div>
-      <div class="yard-line"><span>50</span></div>
-      <div class="yard-line"><span>40</span></div>
-      <div class="yard-line"><span>30</span></div>
-      <div class="yard-line"><span>20</span></div>
-      <div class="yard-line"><span>10</span></div>
-      <div class="end-zone">YOUR END ZONE</div>
-      <div id="paperBall">◢</div>
-    </div>
-  </div>
-</section>
+    <section id="tab-retrogame" class="card hidden">
+      <h2>Madden NFL '94</h2>
+      <p class="muted">Play the classic game in the window below. It may take a moment to load.</p>
+      <div class="retro-game-frame">
+        <iframe
+          src="https://www.retrogames.cc/embed/20301-madden-nfl-94-usa.html"
+          title="Madden NFL '94"
+          loading="lazy"
+          allow="fullscreen; gamepad"
+          allowfullscreen>
+        </iframe>
+      </div>
+      <div class="retro-game-actions">
+        <a class="retro-game-link" href="https://www.retrogames.cc/snes-games/madden-nfl-94-usa.html" target="_blank" rel="noopener noreferrer">Open Madden NFL '94 in a new tab</a>
+      </div>
+      <p class="small muted">If the game window stays blank, the game host may be preventing embedded playback. The link above opens its game page separately.</p>
+    </section>
     <section id="tab-admin" class="card hidden">
       <h2>Administrator</h2>
       <p class="muted small">Create a week and enter game results. Only the designated administrator can use this area.</p>
@@ -617,7 +425,7 @@ window.leaderboardAutoRefresh = setInterval(async () => {
   document.querySelectorAll("[data-tab]").forEach(b => b.onclick=()=>showTab(b.dataset.tab));
   function showTab(name) {
     document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
-    ["picks","history","leaderboard","paperfootball","admin"].forEach(t=>$("tab-"+t).classList.toggle("hidden",t!==name));
+    ["picks","history","leaderboard","retrogame","admin"].forEach(t=>$("tab-"+t).classList.toggle("hidden",t!==name));
     if(name==="history") loadHistory();
     if(name==="leaderboard") loadLeaderboard();
     if(name==="admin" && isAdmin) loadAdminEditors();
@@ -1823,80 +1631,6 @@ $("saveWeek").onclick = async () => {
 
 </script>
 
-<script>
-// PAPER FOOTBALL MOVEMENT - VERSION 2
-// Smooth gliding physics
-
-const footballField = document.getElementById("footballField");
-const paperBall = document.getElementById("paperBall");
-
-let startX = 0;
-let startY = 0;
-let velocityX = 0;
-let velocityY = 0;
-let ballX = 50;
-let ballY = 12;
-let rotation = 0;
-let animationFrame = null;
-
-paperBall.style.touchAction = "none";
-paperBall.style.left = ballX + "%";
-paperBall.style.bottom = ballY + "%";
-
-paperBall.addEventListener("pointerdown", function(e) {
-  e.preventDefault();
-
-  cancelAnimationFrame(animationFrame);
-
-  startX = e.clientX;
-  startY = e.clientY;
-
-  paperBall.setPointerCapture(e.pointerId);
-});
-
-paperBall.addEventListener("pointerup", function(e) {
-  const deltaX = e.clientX - startX;
-  const deltaY = startY - e.clientY;
-
-  velocityX = deltaX / 55;
-  velocityY = Math.max(0, deltaY / 55);
-
-  animateBall();
-});
-
-function animateBall() {
-  function move() {
-    ballX += velocityX;
-    ballY += velocityY;
-
-    rotation += velocityX * 1.5;
-
-    ballX = Math.max(5, Math.min(95, ballX));
-    ballY = Math.max(5, Math.min(85, ballY));
-
-    paperBall.style.left = ballX + "%";
-    paperBall.style.bottom = ballY + "%";
-
-    paperBall.style.transform =
-      `translateX(-50%) rotate(${rotation}deg)`;
-
-    // Friction
-    velocityX *= 0.90;
-    velocityY *= 0.90;
-
-    if (Math.abs(velocityX) > 0.015 ||
-        Math.abs(velocityY) > 0.015) {
-      animationFrame = requestAnimationFrame(move);
-    } else {
-      velocityX = 0;
-      velocityY = 0;
-    }
-  }
-
-  animationFrame = requestAnimationFrame(move);
-}
-</script>
 
 </body>
 </html>
-Response complete
