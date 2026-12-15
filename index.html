@@ -382,6 +382,15 @@ try {
   console.error("FAILED: loadHistory", error);
 }
 
+if (isAdmin) {
+  try {
+    await rebuildPublicLeaderboard();
+    console.log("SUCCESS: public leaderboard summary rebuilt");
+  } catch (error) {
+    console.error("FAILED: public leaderboard summary rebuild", error);
+  }
+}
+
 try {
   await loadLeaderboard();
   console.log("SUCCESS: loadLeaderboard");
@@ -672,105 +681,36 @@ async function loadHistory(){
 }
 
 async function loadLeaderboard() {
-  const [boardSnap, subsSnap, weeksSnap] = await Promise.all([
+  // Guests read only the public leaderboard summary. Private submissions stay private.
+  const [boardSnap, weeksSnap] = await Promise.all([
     getDocs(collection(db, "leaderboard")),
-    getDocs(collection(db, "submissions")),
     getDocs(collection(db, "weeks"))
   ]);
 
-  // SEASON STANDINGS
-  const rows = boardSnap.docs.map(d => d.data());
-  const seasonStats = {};
+  const metaDoc = boardSnap.docs.find(d => d.id === "__meta__");
+  const rows = boardSnap.docs
+    .filter(d => d.id !== "__meta__")
+    .map(d => d.data());
+  const meta = metaDoc?.data() || {};
 
-  const submissions = subsSnap.docs.map(d => d.data());
-
-  submissions.forEach(s => {
-    if (s.score === null || s.score === undefined) return;
-    seasonStats[s.uid] ||= { correct: 0, incorrect: 0 };
-    seasonStats[s.uid].correct += Number(s.correct || 0);
-    seasonStats[s.uid].incorrect += Number(s.incorrect || 0);
-  });
-
-  // CURRENT WEEK SCORE: award confidence points only for games with final results.
-  let activeWeek = null;
-  try {
-    activeWeek = await getCurrentNFLWeek();
-  } catch (error) {
-    console.warn("Could not determine the current NFL week:", error);
+  let activeWeek = meta.activeWeek || null;
+  if (!activeWeek) {
+    try {
+      activeWeek = await getCurrentNFLWeek();
+    } catch (error) {
+      console.warn("Could not determine the current NFL week:", error);
+    }
   }
 
-  const currentWeekDoc = activeWeek === null
-    ? null
-    : weeksSnap.docs.find(d => Number(d.id) === Number(activeWeek));
-
-  const currentGames = currentWeekDoc?.data()?.games || [];
-
-  rows.forEach(r => {
-    let currentWeekScore = 0;
-    const submission = submissions.find(s =>
-      s.uid === r.uid && Number(s.week) === Number(activeWeek)
-    );
-
-    if (submission?.picks) {
-      currentGames.forEach((game, i) => {
-        if (
-          ["home", "away"].includes(game.winner) &&
-          submission.picks?.[i]?.winner === game.winner
-        ) {
-          currentWeekScore += Number(submission.picks[i].confidence || 0);
-        }
-      });
-    }
-
-    r.currentWeekScore = currentWeekScore;
-  });
-
-  // Current-week points determine order; season total breaks ties.
+  // Current-week points and season correct/incorrect totals are precomputed by admin scoring.
   rows.sort((a, b) =>
-    (b.currentWeekScore - a.currentWeekScore) ||
-    ((b.total || 0) - (a.total || 0)) ||
+    (Number(b.currentWeekScore || 0) - Number(a.currentWeekScore || 0)) ||
+    (Number(b.total || 0) - Number(a.total || 0)) ||
     String(a.displayName || "").localeCompare(String(b.displayName || ""))
   );
 
-  // WEEKLY CHAMPIONS
-  const champions = [];
-  const weeks = weeksSnap.docs.map(d => ({
-    number: Number(d.id),
-    games: d.data().games || []
-  })).sort((a, b) => b.number - a.number);
+  const champions = meta.champions || [];
 
-  for (const week of weeks) {
-    const games = week.games;
-
-    if (!games.length ||
-        !games.every(g => ["home", "away"].includes(g.winner))) {
-      continue;
-    }
-
-    const players = submissions
-      .filter(s => Number(s.week) === week.number && s.picks);
-
-    if (!players.length) continue;
-
-    const scores = players.map(s => {
-      let score = 0;
-      games.forEach((g, i) => {
-        if (s.picks?.[i]?.winner === g.winner) {
-          score += Number(s.picks[i].confidence || 0);
-        }
-      });
-      return { name: s.displayName, score };
-    });
-
-    const highest = Math.max(...scores.map(s => s.score));
-    champions.push({
-      week: week.number,
-      winners: scores.filter(s => s.score === highest),
-      score: highest
-    });
-  }
-
-  // DISPLAY
   $("leaderboardContent").innerHTML = `
     <h3>Season Leaderboard</h3>
 
@@ -790,8 +730,8 @@ async function loadLeaderboard() {
           ${rows.map(r => `
             <tr>
               <td>${esc(r.displayName)}</td>
-              <td>${seasonStats[r.uid]?.correct || 0}</td>
-              <td>${seasonStats[r.uid]?.incorrect || 0}</td>
+              <td>${Number(r.correct || 0)}</td>
+              <td>${Number(r.incorrect || 0)}</td>
               <td>${r.weeksScored || 0}</td>
               <td>${r.currentWeekScore || 0}</td>
               <td><strong>${r.total || 0}</strong></td>
@@ -820,6 +760,101 @@ async function loadLeaderboard() {
     $("resultsEditor").innerHTML=(data.games||[]).map((g,i)=>`<div class="card"><strong>${esc(g.away)} @ ${esc(g.home)}</strong><div class="field"><label>Winning team</label><select data-winner="${i}"><option value="">Not entered</option><option value="away">${esc(g.away)}</option><option value="home">${esc(g.home)}</option></select></div></div>`).join("");
     (data.games||[]).forEach((g,i)=>{const s=document.querySelector(`[data-winner="${i}"]`);if(s&&g.winner)s.value=g.winner;});
   }
+// ADMIN ONLY: calculate public leaderboard data from private submissions.
+// The public leaderboard contains totals only, never picks.
+async function rebuildPublicLeaderboard() {
+  if (!isAdmin) throw new Error("Only the admin can rebuild the public leaderboard.");
+
+  const [allSubsSnap, weeksSnap] = await Promise.all([
+    getDocs(collection(db, "submissions")),
+    getDocs(collection(db, "weeks"))
+  ]);
+  const submissions = allSubsSnap.docs.map(d => d.data());
+  const weeks = weeksSnap.docs.map(d => ({
+    number: Number(d.id),
+    games: d.data().games || []
+  }));
+
+  let activeWeek = null;
+  try {
+    activeWeek = await getCurrentNFLWeek();
+  } catch (error) {
+    console.warn("Could not determine the current NFL week for leaderboard:", error);
+  }
+
+  const activeGames = weeks.find(w => w.number === Number(activeWeek))?.games || [];
+  const aggregate = {};
+
+  submissions.forEach(s => {
+    if (!s.uid) return;
+    aggregate[s.uid] ||= {
+      uid: s.uid,
+      displayName: s.displayName || "Family member",
+      total: 0,
+      weeksScored: 0,
+      correct: 0,
+      incorrect: 0,
+      currentWeekScore: 0
+    };
+    const row = aggregate[s.uid];
+
+    if (s.score !== null && s.score !== undefined) {
+      row.total += Number(s.score || 0);
+      row.weeksScored++;
+      row.correct += Number(s.correct || 0);
+      row.incorrect += Number(s.incorrect || 0);
+    }
+
+    if (Number(s.week) === Number(activeWeek) && s.picks) {
+      activeGames.forEach((game, i) => {
+        if (["home", "away"].includes(game.winner) &&
+            s.picks?.[i]?.winner === game.winner) {
+          row.currentWeekScore += Number(s.picks[i].confidence || 0);
+        }
+      });
+    }
+  });
+
+  const champions = [];
+  weeks.sort((a, b) => b.number - a.number).forEach(week => {
+    if (!week.games.length ||
+        !week.games.every(g => ["home", "away"].includes(g.winner))) return;
+
+    const players = submissions.filter(s => Number(s.week) === week.number && s.picks);
+    if (!players.length) return;
+
+    const scores = players.map(s => {
+      let score = 0;
+      week.games.forEach((game, i) => {
+        if (s.picks?.[i]?.winner === game.winner) {
+          score += Number(s.picks[i].confidence || 0);
+        }
+      });
+      return { name: s.displayName || "Family member", score };
+    });
+    const highest = Math.max(...scores.map(x => x.score));
+    champions.push({
+      week: week.number,
+      winners: scores.filter(x => x.score === highest),
+      score: highest
+    });
+  });
+
+  // Preserve the metadata document while replacing player rows.
+  const oldBoard = await getDocs(collection(db, "leaderboard"));
+  for (const d of oldBoard.docs) {
+    if (d.id !== "__meta__") await deleteDoc(d.ref);
+  }
+  for (const row of Object.values(aggregate)) {
+    await setDoc(doc(db, "leaderboard", row.uid), row);
+  }
+  await setDoc(doc(db, "leaderboard", "__meta__"), {
+    activeWeek: activeWeek || null,
+    champions,
+    updatedAt: new Date().toISOString()
+  });
+}
+
 async function recalculateWeekScores(n) {
   const ref = weekRef(n);
   const snap = await getDoc(ref);
@@ -877,35 +912,8 @@ await setDoc(submissionDoc.ref, {
 });
   }
 
-  // Rebuild the season leaderboard.
-  const allSubs = await getDocs(collection(db, "submissions"));
-  const aggregate = {};
-
-  allSubs.docs.map(d => d.data())
-    .filter(s => s.score !== null && s.score !== undefined)
-    .forEach(s => {
-      aggregate[s.uid] ||= {
-        uid: s.uid,
-        displayName: s.displayName,
-        total: 0,
-        weeksScored: 0
-      };
-
-      aggregate[s.uid].total += Number(s.score || 0);
-      aggregate[s.uid].weeksScored++;
-    });
-
-  // Remove outdated leaderboard totals.
-  const oldBoard = await getDocs(collection(db, "leaderboard"));
-
-  for (const d of oldBoard.docs) {
-    await deleteDoc(d.ref);
-  }
-
-  // Save the new leaderboard.
-  for (const r of Object.values(aggregate)) {
-    await setDoc(doc(db, "leaderboard", r.uid), r);
-  }
+  // Publish refreshed aggregate statistics for signed-in family members.
+  await rebuildPublicLeaderboard();
 
   return completedGames;
 }
@@ -1275,49 +1283,14 @@ $("savePlayerPicks").onclick = async () => {
     const weekSnap = await getDoc(weekRef(n));
     const games = weekSnap.data().games || [];
 
-    const resultsComplete = games.length === adminEditingGames.length &&
-      games.every(g => ["home", "away"].includes(g.winner));
-
-    let score = null;
-
-    if (resultsComplete) {
-      score = 0;
-
-      games.forEach((g, i) => {
-        if (picks[i].winner === g.winner) {
-          score += Number(picks[i].confidence);
-        }
-      });
-    }
-
     await setDoc(ref, {
       ...existing,
       picks,
-      score,
       adminEditedAt: new Date().toISOString()
     });
 
-    // Recalculate the season leaderboard.
-    const allSubs = await getDocs(collection(db, "submissions"));
-    const totals = {};
-
-    allSubs.docs.map(d => d.data())
-      .filter(s => s.score !== null && s.score !== undefined)
-      .forEach(s => {
-        totals[s.uid] ||= {
-          uid: s.uid,
-          displayName: s.displayName,
-          total: 0,
-          weeksScored: 0
-        };
-
-        totals[s.uid].total += Number(s.score || 0);
-        totals[s.uid].weeksScored++;
-      });
-
-    for (const r of Object.values(totals)) {
-      await setDoc(doc(db, "leaderboard", r.uid), r);
-    }
+    // Re-score this week (including partial results) and refresh public totals.
+    await recalculateWeekScores(n);
 
     msg("editPicksMessage", "Picks corrected and leaderboard updated!", "success");
 
@@ -1364,34 +1337,8 @@ $("savePlayerPicks").onclick = async () => {
     // Delete the schedule and its results.
     await deleteDoc(weekRef(n));
 
-    // Rebuild the season leaderboard.
-    const allSubs=await getDocs(collection(db,"submissions"));
-    const totals={};
-
-    allSubs.docs.map(d=>d.data())
-      .filter(s=>s.score!==null&&s.score!==undefined)
-      .forEach(s=>{
-        totals[s.uid] ||= {
-          uid:s.uid,
-          displayName:s.displayName,
-          total:0,
-          weeksScored:0
-        };
-        totals[s.uid].total+=Number(s.score||0);
-        totals[s.uid].weeksScored++;
-      });
-
-    // Remove old leaderboard entries.
-    const oldBoard=await getDocs(collection(db,"leaderboard"));
-
-    for(const d of oldBoard.docs){
-      await deleteDoc(doc(db,"leaderboard",d.id));
-    }
-
-    // Save the recalculated leaderboard.
-    for(const r of Object.values(totals)){
-      await setDoc(doc(db,"leaderboard",r.uid),r);
-    }
+    // Rebuild public totals and champions after deleting this week.
+    await rebuildPublicLeaderboard();
 
     msg("deleteMessage",`Week ${n} and all its records were deleted.`,"success");
 
