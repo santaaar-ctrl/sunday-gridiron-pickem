@@ -708,7 +708,8 @@ const meta = metaSnap.exists() ? metaSnap.data() : {};
   );
 
   const champions = meta.champions || [];
-
+console.log("Leaderboard metadata:", meta);
+console.log("Champions received:", champions);
   $("leaderboardContent").innerHTML = `
     <h3>Season Leaderboard</h3>
 
