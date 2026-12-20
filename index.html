@@ -840,19 +840,22 @@ async function rebuildPublicLeaderboard() {
     });
   });
 
-  // Preserve the metadata document while replacing player rows.
-  const oldBoard = await getDocs(collection(db, "leaderboard"));
-  for (const d of oldBoard.docs) {
-    if (d.id !== "__meta__") await deleteDoc(d.ref);
-  }
-  for (const row of Object.values(aggregate)) {
-    await setDoc(doc(db, "leaderboard", row.uid), row);
-  }
-  await setDoc(doc(db, "leaderboard", "__meta__"), {
-    activeWeek: activeWeek || null,
-    champions,
-    updatedAt: new Date().toISOString()
-  });
+// Replace public player rows.
+const oldBoard = await getDocs(collection(db, "leaderboard"));
+for (const d of oldBoard.docs) {
+  await deleteDoc(d.ref);
+}
+
+for (const row of Object.values(aggregate)) {
+  await setDoc(doc(db, "leaderboard", row.uid), row);
+}
+
+// Store leaderboard metadata separately.
+await setDoc(doc(db, "leaderboardMeta", "current"), {
+  activeWeek: activeWeek || null,
+  champions,
+  updatedAt: new Date().toISOString()
+});
 }
 
 async function recalculateWeekScores(n) {
