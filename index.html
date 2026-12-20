@@ -687,11 +687,9 @@ async function loadLeaderboard() {
     getDocs(collection(db, "weeks"))
   ]);
 
-  const metaDoc = boardSnap.docs.find(d => d.id === "__meta__");
-  const rows = boardSnap.docs
-    .filter(d => d.id !== "__meta__")
-    .map(d => d.data());
-  const meta = metaDoc?.data() || {};
+const metaSnap = await getDoc(doc(db, "leaderboardMeta", "current"));
+const rows = boardSnap.docs.map(d => d.data());
+const meta = metaSnap.exists() ? metaSnap.data() : {};
 
   let activeWeek = meta.activeWeek || null;
   if (!activeWeek) {
