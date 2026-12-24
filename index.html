@@ -816,8 +816,8 @@ async function rebuildPublicLeaderboard() {
 
   const champions = [];
   weeks.sort((a, b) => b.number - a.number).forEach(week => {
-    if (!week.games.length ||
-        !week.games.every(g => ["home", "away"].includes(g.winner))) return;
+ if (!week.games.length ||
+    !week.games.every(g => ["home", "away", "tie"].includes(g.winner))) return;
 
     const players = submissions.filter(s => Number(s.week) === week.number && s.picks);
     if (!players.length) return;
@@ -866,9 +866,9 @@ async function recalculateWeekScores(n) {
   }
 
   const games = snap.data().games || [];
-  const completedGames = games.filter(g =>
-    ["home", "away"].includes(g.winner)
-  ).length;
+const completedGames = games.filter(g =>
+  ["home", "away", "tie"].includes(g.winner)
+).length;
 
   const submissionsSnap = await getDocs(
     query(collection(db, "submissions"), where("week", "==", Number(n)))
@@ -965,16 +965,33 @@ async function fetchESPNScoreboard(weekNumber) {
       competition.status?.type?.completed === true ||
       event.status?.type?.completed === true;
 
+    const homeScore = Number(home.score);
+    const awayScore = Number(away.score);
+
     const homeWon = home.winner === true;
     const awayWon = away.winner === true;
+
+    let winner = null;
+
+    if (completed) {
+      if (homeWon) {
+        winner = "home";
+      } else if (awayWon) {
+        winner = "away";
+      } else if (
+        Number.isFinite(homeScore) &&
+        Number.isFinite(awayScore) &&
+        homeScore === awayScore
+      ) {
+        winner = "tie";
+      }
+    }
 
     return {
       homeCode: home.team.abbreviation,
       awayCode: away.team.abbreviation,
       completed,
-      winner: completed
-        ? (homeWon ? "home" : awayWon ? "away" : null)
-        : null,
+      winner,
       status
     };
   }).filter(Boolean);
@@ -1051,10 +1068,10 @@ async function updateWeekResultsFromESPN(weekNumber) {
     }
 
     // Only use confirmed final results with a valid winner.
-    if (
-      espnGame.completed &&
-      ["home", "away"].includes(espnGame.winner)
-    ) {
+if (
+  espnGame.completed &&
+  ["home", "away", "tie"].includes(espnGame.winner)
+) {
       if (game.winner !== espnGame.winner) {
         updated++;
       }
