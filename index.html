@@ -71,19 +71,24 @@
     label { display:block; font-size:.85rem; font-weight:700; margin-bottom:5px }
     .field { margin-bottom:10px }
     
-/* WEEKLY PLAYER CARD */
-.history-layout {
+
+/* WEEKLY PLAYER CARDS BESIDE EACH WEEK'S RESULTS */
+.history-week-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(260px, .9fr);
+  grid-template-columns: minmax(0, 1.6fr) minmax(220px, .85fr);
   gap: 14px;
   align-items: start;
+}
+
+.history-week-card {
+  padding: 14px;
 }
 
 .weekly-card-panel {
   background: #eef3eb;
   border: 2px solid #d7e0d5;
   border-radius: 12px;
-  padding: 16px;
+  padding: 14px;
   text-align: center;
 }
 
@@ -92,9 +97,9 @@
 }
 
 .weekly-card-placeholder {
-  min-height: 250px;
-  margin: 14px 0;
-  padding: 20px;
+  min-height: 210px;
+  margin: 12px 0;
+  padding: 16px;
   border: 3px solid #d7b33a;
   border-radius: 12px;
   background: linear-gradient(145deg, #173d2b, #24623e);
@@ -108,7 +113,7 @@
 }
 
 .weekly-card-placeholder .card-mark {
-  font-size: 3.5rem;
+  font-size: 3rem;
 }
 
 .weekly-card-panel button {
@@ -116,10 +121,11 @@
 }
 
 @media(max-width:700px) {
-  .history-layout {
+  .history-week-layout {
     grid-template-columns: 1fr;
   }
 }
+
 
     @media(max-width:540px) { main { margin-top:12px } .game { gap:6px } .team { flex-direction:column; font-size:.82rem; min-height:84px } .team .name { font-size:.9rem } }
   /* RETRO GAME EMBED */
@@ -214,7 +220,14 @@
 </div>
     </section>
    
+
 <section id="tab-history" class="card hidden">
+  <h2>My Picks & Results</h2>
+  <div id="historyContent" class="muted">
+    Your submitted picks will appear here.
+  </div>
+</section>
+
   <h2>My Picks & Results</h2>
 
   <div class="history-layout">
@@ -790,21 +803,60 @@ async function loadHistory(){
     }
   });
 
-  $("historyContent").innerHTML=mine.map(s=>{
-    const games=scheduleByWeek[s.week]||[];
+ 
+$("historyContent").innerHTML=mine.map(s=>{
+  const games=scheduleByWeek[s.week]||[];
 
-    const picks=Object.keys(s.picks)
-      .sort((a,b)=>Number(a)-Number(b))
-      .map(i=>{
-        const pick=s.picks[i];
-        const game=games[Number(i)];
+  const picks=Object.keys(s.picks)
+    .sort((a,b)=>Number(a)-Number(b))
+    .map(i=>{
+      const pick=s.picks[i];
+      const game=games[Number(i)];
 
-        const team=game
-          ? (pick.winner==="away"?game.away:game.home)
-          : pick.winner;
+      const team=game
+        ? (pick.winner==="away"?game.away:game.home)
+        : pick.winner;
 
-        return `<li>${esc(team)} · Confidence ${esc(pick.confidence)}</li>`;
-      }).join("");
+      return `<li>${esc(team)} · Confidence ${esc(pick.confidence)}</li>`;
+    }).join("");
+
+  const allGamesFinal =
+    games.length > 0 &&
+    games.every(g => ["home","away","tie"].includes(g.winner));
+
+  return `
+    <div class="card history-week-card">
+      <div class="history-week-layout">
+
+        <div>
+          <strong>Week ${s.week}</strong>
+          <span class="pill">${s.score===null?"Awaiting results":`${s.score} points`}</span>
+          <div class="small muted">${new Date(s.submittedAt).toLocaleString()}</div>
+          <ul>${picks}</ul>
+        </div>
+
+        <aside class="weekly-card-panel">
+          <h3>Week ${s.week} Collectible</h3>
+          <p class="small muted">Your weekly standout player card.</p>
+
+          <div class="weekly-card-placeholder">
+            <div class="card-mark">🏈</div>
+            <strong>WEEK ${s.week}</strong>
+            <span class="small">Your collectible card will appear here.</span>
+          </div>
+
+          <button
+            type="button"
+            data-week-card-reveal="${s.week}"
+            disabled>
+            ${allGamesFinal ? "Card Reveal Coming Next" : "Waiting for All Games to Finish"}
+          </button>
+        </aside>
+
+      </div>
+    </div>
+  `;
+}).join("");
 
     return `<div class="card">
       <strong>Week ${s.week}</strong>
