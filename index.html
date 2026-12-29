@@ -1424,25 +1424,30 @@ $("revealPicks").onclick = async () => {
       await deleteDoc(d.ref);
     }
 
-    // Publish team selections only. Never include confidence values.
-    for (const submissionDoc of submissionsSnap.docs) {
-      const s = submissionDoc.data();
+// Publish team selections and confidence points.
+for (const submissionDoc of submissionsSnap.docs) {
+  const s = submissionDoc.data();
 
-      const teams = games.map((game, i) => {
-        const pick = s.picks?.[i];
+  const teams = games.map((game, i) => {
+    const pick = s.picks?.[i];
 
-        if (pick?.winner === "away") return game.away;
-        if (pick?.winner === "home") return game.home;
-        return "";
-      });
+    if (pick?.winner === "away") return game.away;
+    if (pick?.winner === "home") return game.home;
+    return "";
+  });
 
-      await setDoc(doc(db, "revealedPicks", `${n}_${s.uid}`), {
-        week: n,
-        uid: s.uid,
-        displayName: s.displayName || s.email || "Family member",
-        teams
-      });
-    }
+  const confidencePoints = games.map((game, i) =>
+    Number(s.picks?.[i]?.confidence || 0)
+  );
+
+  await setDoc(doc(db, "revealedPicks", `${n}_${s.uid}`), {
+    week: n,
+    uid: s.uid,
+    displayName: s.displayName || s.email || "Family member",
+    teams,
+    confidencePoints
+  });
+}
 
     // Show the picks to everyone only after publishing is complete.
     await setDoc(doc(db, "pickRevealStatus", String(n)), {
