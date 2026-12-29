@@ -32,6 +32,24 @@
     .game { display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:center; padding:8px 0; }
     .team { min-width:0; border:2px solid #dce5dc; background:#fbfdf9; color:var(--ink); display:flex; align-items:center; justify-content:center; gap:9px; min-height:64px; padding:9px; text-align:center; box-shadow:none; text-transform:none; letter-spacing:0 }
     .team.selected { border:3px solid #d5a91f; background:#fff8dc; color:#173b26 }
+    /* Final game result colors */
+.team.winner {
+  border: 3px solid #269B59;
+  background: #eaf7ef;
+  color: #14633e;
+}
+
+.team.incorrect {
+  border: 3px solid #D64545;
+  background: #fff0f0;
+  color: #9d2525;
+}
+
+.team.tied {
+  border: 3px solid #929292;
+  background: #f0f0f0;
+  color: #555;
+}
     .team .name { font-weight:800; font-size:1.02rem }
     .team .helmet {
   width: 76px;
@@ -578,56 +596,94 @@ async function loadWeek(n) {
   await loadFamilyPicks(n, weekData.games);
 }
 
-  function renderGames(games,picks,locked) {
-  $("games").innerHTML=games.map((g,i)=>{
-    const chosen=picks[i]?.winner || "";
-    const confidence=picks[i]?.confidence || "";
 
-    const usedByOthers=new Set(
+function renderGames(games, picks, locked) {
+  $("games").innerHTML = games.map((g, i) => {
+    const chosen = picks[i]?.winner || "";
+    const confidence = picks[i]?.confidence || "";
+
+    const isFinal = ["home", "away", "tie"].includes(g.winner);
+
+    let awayClass = "";
+    let homeClass = "";
+
+    if (isFinal) {
+      if (g.winner === "tie") {
+        awayClass = "tied";
+        homeClass = "tied";
+      } else {
+        awayClass = g.winner === "away"
+          ? "winner"
+          : chosen === "away" ? "incorrect" : "";
+
+        homeClass = g.winner === "home"
+          ? "winner"
+          : chosen === "home" ? "incorrect" : "";
+      }
+    } else {
+      awayClass = chosen === "away" ? "selected" : "";
+      homeClass = chosen === "home" ? "selected" : "";
+    }
+
+    const usedByOthers = new Set(
       Object.entries(picks)
-        .filter(([gameIndex,pick]) =>
-          Number(gameIndex)!==i && pick?.confidence
+        .filter(([gameIndex, pick]) =>
+          Number(gameIndex) !== i && pick?.confidence
         )
-        .map(([,pick])=>String(pick.confidence))
+        .map(([, pick]) => String(pick.confidence))
     );
 
-    const opts=Array.from({length:games.length},(_,j)=>j+1)
-      .filter(num=>!usedByOthers.has(String(num)))
-      .map(num=>`<option value="${num}" ${String(confidence)===String(num)?"selected":""}>${num}</option>`)
+    const opts = Array.from({ length: games.length }, (_, j) => j + 1)
+      .filter(num => !usedByOthers.has(String(num)))
+      .map(num =>
+        `<option value="${num}" ${String(confidence) === String(num) ? "selected" : ""}>${num}</option>`
+      )
       .join("");
 
     return `<div class="game-wrap">
       <div class="meta">
-        <span>Game ${i+1}</span>
-        <span>${esc(g.kickoff||"")}</span>
+        <span>Game ${i + 1}</span>
+        <span>${esc(g.kickoff || "")}</span>
       </div>
       <div class="game">
-        <button class="team ${chosen==="away"?"selected":""}" data-game="${i}" data-side="away" ${locked?"disabled":""}>${helmetHtml(g.away)}<span class="name">${esc(g.away)}</span><span class="small muted">AWAY</span></button>
+        <button class="team ${awayClass}" data-game="${i}" data-side="away" ${locked ? "disabled" : ""}>
+          ${helmetHtml(g.away)}
+          <span class="name">${esc(g.away)}</span>
+          <span class="small muted">AWAY</span>
+        </button>
+
         <span class="vs">@</span>
-        <button class="team ${chosen==="home"?"selected":""}" data-game="${i}" data-side="home" ${locked?"disabled":""}>${helmetHtml(g.home)}<span class="name">${esc(g.home)}</span><span class="small muted">HOME</span></button>
+
+        <button class="team ${homeClass}" data-game="${i}" data-side="home" ${locked ? "disabled" : ""}>
+          ${helmetHtml(g.home)}
+          <span class="name">${esc(g.home)}</span>
+          <span class="small muted">HOME</span>
+        </button>
       </div>
+
       <div class="confidence">
         <span class="small muted">Confidence</span>
-        <select data-confidence="${i}" ${locked?"disabled":""}>
+        <select data-confidence="${i}" ${locked ? "disabled" : ""}>
           <option value="">Choose</option>${opts}
         </select>
       </div>
     </div>`;
   }).join("");
 
-  $("games").querySelectorAll("[data-game]").forEach(b=>b.onclick=()=>{
-    const i=b.dataset.game;
+  $("games").querySelectorAll("[data-game]").forEach(b => b.onclick = () => {
+    const i = b.dataset.game;
     currentDraft[i] ||= {};
-    currentDraft[i].winner=b.dataset.side;
-    renderGames(games,currentDraft,false);
+    currentDraft[i].winner = b.dataset.side;
+    renderGames(games, currentDraft, false);
   });
 
-  $("games").querySelectorAll("[data-confidence]").forEach(s=>s.onchange=()=>{
+  $("games").querySelectorAll("[data-confidence]").forEach(s => s.onchange = () => {
     currentDraft[s.dataset.confidence] ||= {};
-    currentDraft[s.dataset.confidence].confidence=s.value;
-    renderGames(games,currentDraft,false);
+    currentDraft[s.dataset.confidence].confidence = s.value;
+    renderGames(games, currentDraft, false);
   });
 }
+
   $("submitPicks").onclick=async()=>{
     if(!weekData) return;
     const n=weekData.games.length, values=weekData.games.map((_,i)=>Number(currentDraft[i]?.confidence));
