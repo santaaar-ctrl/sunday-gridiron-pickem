@@ -70,6 +70,57 @@
     input { width:100%; border:1px solid var(--line); border-radius:8px; padding:10px; background:white }
     label { display:block; font-size:.85rem; font-weight:700; margin-bottom:5px }
     .field { margin-bottom:10px }
+    
+/* WEEKLY PLAYER CARD */
+.history-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(260px, .9fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.weekly-card-panel {
+  background: #eef3eb;
+  border: 2px solid #d7e0d5;
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+}
+
+.weekly-card-panel h3 {
+  margin: 0 0 8px;
+}
+
+.weekly-card-placeholder {
+  min-height: 250px;
+  margin: 14px 0;
+  padding: 20px;
+  border: 3px solid #d7b33a;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #173d2b, #24623e);
+  color: white;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 5px 12px rgba(0,0,0,.2);
+}
+
+.weekly-card-placeholder .card-mark {
+  font-size: 3.5rem;
+}
+
+.weekly-card-panel button {
+  width: 100%;
+}
+
+@media(max-width:700px) {
+  .history-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
     @media(max-width:540px) { main { margin-top:12px } .game { gap:6px } .team { flex-direction:column; font-size:.82rem; min-height:84px } .team .name { font-size:.9rem } }
   /* RETRO GAME EMBED */
 .retro-game-frame {
@@ -162,10 +213,34 @@
   <div id="familyPicksContent"></div>
 </div>
     </section>
-    <section id="tab-history" class="card hidden">
-      <h2>My Picks & Results</h2>
-      <div id="historyContent" class="muted">Your submitted picks will appear here.</div>
-    </section>
+   
+<section id="tab-history" class="card hidden">
+  <h2>My Picks & Results</h2>
+
+  <div class="history-layout">
+    <div id="historyContent" class="muted">
+      Your submitted picks will appear here.
+    </div>
+
+    <aside class="weekly-card-panel">
+      <h3>Weekly Gridiron Card</h3>
+      <p class="small muted">One standout player. One card. Every week.</p>
+
+      <div class="weekly-card-placeholder">
+        <div class="card-mark">🏈</div>
+        <strong>YOUR WEEKLY CARD</strong>
+        <span class="small">A standout performance is waiting to be revealed.</span>
+      </div>
+
+      <button id="revealWeeklyCard" type="button" disabled>
+        Card Reveal Coming Next
+      </button>
+
+      <p class="small muted">One card draw per family member each week.</p>
+    </aside>
+  </div>
+</section>
+
     <section id="tab-leaderboard" class="card hidden">
       <h2>Season Leaderboard</h2>
       <div id="leaderboardContent" class="muted">No scores posted yet.</div>
