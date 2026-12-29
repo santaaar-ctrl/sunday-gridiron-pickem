@@ -889,10 +889,6 @@ const completedGames = games.filter(g =>
   // Recalculate each player's score using completed games only.
 for (const submissionDoc of submissionsSnap.docs) {
   const s = submissionDoc.data();
-  console.log("REVEAL CONFIDENCE CHECK:", {
-  player: s.displayName,
-  picks: s.picks
-});
 
   let score = 0;
   let correct = 0;
