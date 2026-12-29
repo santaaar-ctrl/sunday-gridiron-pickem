@@ -612,13 +612,13 @@ function renderGames(games, picks, locked) {
         awayClass = "tied";
         homeClass = "tied";
       } else {
-        awayClass = g.winner === "away"
-          ? "winner"
-          : chosen === "away" ? "incorrect" : "";
+        awayClass = chosen === "away"
+  ? (g.winner === "away" ? "winner" : "incorrect")
+  : "";
 
-        homeClass = g.winner === "home"
-          ? "winner"
-          : chosen === "home" ? "incorrect" : "";
+homeClass = chosen === "home"
+  ? (g.winner === "home" ? "winner" : "incorrect")
+  : "";
       }
     } else {
       awayClass = chosen === "away" ? "selected" : "";
