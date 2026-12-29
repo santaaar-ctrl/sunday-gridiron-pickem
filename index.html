@@ -756,7 +756,7 @@ console.log("Champions received:", champions);
 }
   $("resultWeek").onchange=async()=>{const s=await getDoc(weekRef($("resultWeek").value));renderResults(s.exists()?s.data():{games:[]});};
   function renderResults(data){
-    $("resultsEditor").innerHTML=(data.games||[]).map((g,i)=>`<div class="card"><strong>${esc(g.away)} @ ${esc(g.home)}</strong><div class="field"><label>Winning team</label><select data-winner="${i}"><option value="">Not entered</option><option value="away">${esc(g.away)}</option><option value="home">${esc(g.home)}</option></select></div></div>`).join("");
+    $("resultsEditor").innerHTML=(data.games||[]).map((g,i)=>`<div class="card"><strong>${esc(g.away)} @ ${esc(g.home)}</strong><div class="field"><label>Winning team</label><select data-winner="${i}"><option value="">Not entered</option><option value="away">${esc(g.away)}</option><option value="home">${esc(g.home)}</option><option value="tie">Tie</option></select></div></div>`).join("");
     (data.games||[]).forEach((g,i)=>{const s=document.querySelector(`[data-winner="${i}"]`);if(s&&g.winner)s.value=g.winner;});
   }
 // ADMIN ONLY: calculate public leaderboard data from private submissions.
