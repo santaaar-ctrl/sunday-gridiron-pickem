@@ -505,16 +505,20 @@ async function loadFamilyPicks(n, games) {
 
   const players = picksSnap.docs.map(d => d.data());
 
-  status.textContent = "See who in the family picked each team. Confidence points are hidden.";
+  status.textContent = "See who picked each team and their confidence points (in parentheses).";
 
   content.innerHTML = games.map((game, i) => {
-    const awayNames = players
-      .filter(p => p.teams?.[i] === game.away)
-      .map(p => p.displayName);
+const awayNames = players
+  .filter(p => p.teams?.[i] === game.away)
+  .map(p =>
+    `${esc(p.displayName)} (${Number(p.confidencePoints?.[i] || 0)})`
+  );
 
-    const homeNames = players
-      .filter(p => p.teams?.[i] === game.home)
-      .map(p => p.displayName);
+const homeNames = players
+  .filter(p => p.teams?.[i] === game.home)
+  .map(p =>
+    `${esc(p.displayName)} (${Number(p.confidencePoints?.[i] || 0)})`
+  );
 
     return `
       <div class="card" style="margin-bottom:14px;">
@@ -526,14 +530,14 @@ async function loadFamilyPicks(n, games) {
             ${helmetHtml(game.away)}
             <strong>${esc(game.away)}</strong>
             <div class="small muted">${awayNames.length} ${awayNames.length === 1 ? "pick" : "picks"}</div>
-            <div class="small">${awayNames.length ? awayNames.map(esc).join(", ") : "Nobody picked this team"}</div>
+<div class="small">${awayNames.length ? awayNames.join(", ") : "Nobody picked this team"}</div>
           </div>
 
           <div>
             ${helmetHtml(game.home)}
             <strong>${esc(game.home)}</strong>
             <div class="small muted">${homeNames.length} ${homeNames.length === 1 ? "pick" : "picks"}</div>
-            <div class="small">${homeNames.length ? homeNames.map(esc).join(", ") : "Nobody picked this team"}</div>
+            <div class="small">${homeNames.length ? homeNames.join(", ") : "Nobody picked this team"}</div>
           </div>
 
         </div>
