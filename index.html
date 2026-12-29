@@ -857,14 +857,6 @@ $("historyContent").innerHTML=mine.map(s=>{
     </div>
   `;
 }).join("");
-
-    return `<div class="card">
-      <strong>Week ${s.week}</strong>
-      <span class="pill">${s.score===null?"Awaiting results":`${s.score} points`}</span>
-      <div class="small muted">${new Date(s.submittedAt).toLocaleString()}</div>
-      <ul>${picks}</ul>
-    </div>`;
-  }).join("");
 }
 
 async function loadLeaderboard() {
