@@ -820,6 +820,14 @@ async function rebuildPublicLeaderboard() {
     !week.games.every(g => ["home", "away", "tie"].includes(g.winner))) return;
 
     const players = submissions.filter(s => Number(s.week) === week.number && s.picks);
+    console.log("CHAMPION CHECK:", {
+  week: week.number,
+  games: week.games.length,
+  completed: week.games.every(g =>
+    ["home", "away", "tie"].includes(g.winner)
+  ),
+  players: players.length
+});
     if (!players.length) return;
 
     const scores = players.map(s => {
