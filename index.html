@@ -1508,6 +1508,60 @@ async function buildWeeklyCardPool(weekNumber) {
 
 window.buildWeeklyCardPool = buildWeeklyCardPool;
 
+function drawWeeklyCard(pool, weekNumber) {
+  if (!Array.isArray(pool) || pool.length === 0) {
+    throw new Error("The weekly card pool is empty.");
+  }
+
+  const rarityWeights = [
+    { rarity: "Common", weight: 60 },
+    { rarity: "Rare", weight: 27 },
+    { rarity: "Epic", weight: 10 },
+    { rarity: "Legendary", weight: 3 }
+  ];
+
+  const availableRarities = rarityWeights
+    .map(item => ({
+      ...item,
+      cards: pool.filter(
+        player => player.rarity === item.rarity
+      )
+    }))
+    .filter(item => item.cards.length > 0);
+
+  const totalWeight = availableRarities.reduce(
+    (total, item) => total + item.weight,
+    0
+  );
+
+  let roll = Math.random() * totalWeight;
+  let selectedRarity = availableRarities[
+    availableRarities.length - 1
+  ];
+
+  for (const item of availableRarities) {
+    roll -= item.weight;
+
+    if (roll < 0) {
+      selectedRarity = item;
+      break;
+    }
+  }
+
+  const cards = selectedRarity.cards;
+  const selectedPlayer = cards[
+    Math.floor(Math.random() * cards.length)
+  ];
+
+  return {
+    ...selectedPlayer,
+    week: weekNumber,
+    drawnAt: Date.now()
+  };
+}
+
+window.drawWeeklyCard = drawWeeklyCard;
+
 
   async function previewESPNMatches(weekNumber) {
   const snap = await getDoc(weekRef(weekNumber));
