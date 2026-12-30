@@ -920,10 +920,20 @@ async function loadHistory(){
       scheduleByWeek[s.week]=schedules[i].data().games||[];
     }
   });
+const savedCards = await Promise.all(
+  mine.map(async s => ({
+    week: s.week,
+    card: await getWeeklyPlayerCard(s.week)
+  }))
+);
 
+const cardByWeek = Object.fromEntries(
+  savedCards.map(item => [item.week, item.card])
+);
  
 $("historyContent").innerHTML=mine.map(s=>{
   const games=scheduleByWeek[s.week]||[];
+  const savedCard = cardByWeek[s.week];
 
   const picks=Object.keys(s.picks)
     .sort((a,b)=>Number(a)-Number(b))
@@ -957,19 +967,24 @@ $("historyContent").innerHTML=mine.map(s=>{
           <h3>Week ${s.week} Collectible</h3>
           <p class="small muted">Your weekly standout player card.</p>
 
-          <div class="weekly-card-placeholder">
-            <div class="card-mark">🏈</div>
-            <strong>WEEK ${s.week}</strong>
-            <span class="small">Your collectible card will appear here.</span>
-          </div>
+         ${savedCard
+  ? renderWeeklyPlayerCard(savedCard)
+  : `
+    <div class="weekly-card-placeholder">
+      <div class="card-mark">🏈</div>
+      <strong>WEEK ${s.week}</strong>
+      <span class="small">Your collectible card will appear here.</span>
+    </div>
 
-          <button
-  type="button"
-  data-week-card-reveal="${s.week}"
-  ${allGamesFinal ? "" : "disabled"}
->
-  ${allGamesFinal ? "Reveal Your Card" : "Waiting for All Games to Finish"}
-</button>
+    <button
+      type="button"
+      data-week-card-reveal="${s.week}"
+      ${allGamesFinal ? "" : "disabled"}
+    >
+      ${allGamesFinal ? "Reveal Your Card" : "Waiting for All Games to Finish"}
+    </button>
+  `
+} 
         </aside>
 
       </div>
