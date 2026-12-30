@@ -1199,6 +1199,7 @@ async function testESPNPlayerStats(weekNumber) {
 
   (summary.boxscore?.players || []).forEach(teamBlock => {
     (teamBlock.statistics || []).forEach(group => {
+      console.log("STAT GROUP:", group.name, "LABELS:", group.labels, "KEYS:", group.keys);
       (group.athletes || []).forEach(entry => {
         const athlete = entry.athlete || {};
 
