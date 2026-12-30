@@ -443,6 +443,32 @@ async function revealWeeklyPlayerCard(weekNumber) {
 
 window.getWeeklyPlayerCard = getWeeklyPlayerCard;
 window.revealWeeklyPlayerCard = revealWeeklyPlayerCard;
+  function renderWeeklyPlayerCard(card) {
+  return `
+    <div class="weekly-player-card ${esc(card.rarity.toLowerCase())}">
+      <div class="weekly-player-card-top">
+        <span> SUNDAY GRIDIRON </span>
+        <span>${esc(card.rarity.toUpperCase())}</span>
+      </div>
+
+      <div class="weekly-player-card-image">
+        ${card.headshot
+          ? `<img src="${esc(card.headshot)}" alt="${esc(card.player)}">`
+          : `<div class="card-mark">🏈</div>`
+        }
+      </div>
+
+      <h3>${esc(card.player)}</h3>
+      <p>${esc(card.team)}</p>
+      <div class="weekly-player-card-stat">
+        ${esc(card.standoutStat)}
+      </div>
+      <div class="weekly-player-card-week">
+        WEEK ${esc(card.week)}
+      </div>
+    </div>
+  `;
+}
 
   const msg = (id, text, kind="") => { const el=$(id); el.textContent=text; el.className="small "+(kind==="error"?"notice error":kind==="success"?"notice success":"muted"); };
 
@@ -869,17 +895,42 @@ $("historyContent").innerHTML=mine.map(s=>{
           </div>
 
           <button
-            type="button"
-            data-week-card-reveal="${s.week}"
-            disabled>
-            ${allGamesFinal ? "Card Reveal Coming Next" : "Waiting for All Games to Finish"}
-          </button>
+  type="button"
+  data-week-card-reveal="${s.week}"
+  ${allGamesFinal ? "" : "disabled"}
+>
+  ${allGamesFinal ? "Reveal Your Card" : "Waiting for All Games to Finish"}
+</button>
         </aside>
 
       </div>
     </div>
-  `;
-}).join("");
+  }).join("");
+
+  document.querySelectorAll("[data-week-card-reveal]").forEach(button => {
+    button.addEventListener("click", async () => {
+      const weekNumber = Number(button.dataset.weekCardReveal);
+
+      button.disabled = true;
+      button.textContent = "Drawing your card...";
+
+      try {
+        const card = await revealWeeklyPlayerCard(weekNumber);
+
+        const panel = button.closest(".weekly-card-panel");
+
+        panel.innerHTML = `
+          <h3>Week ${weekNumber} Collectible</h3>
+          ${renderWeeklyPlayerCard(card)}
+        `;
+      } catch (error) {
+        console.error("Weekly card reveal failed:", error);
+        button.disabled = false;
+        button.textContent = "Try Again";
+        alert(error.message || "Could not reveal your card.");
+      }
+    });
+  });
 }
 
 async function loadLeaderboard() {
