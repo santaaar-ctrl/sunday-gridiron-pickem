@@ -269,7 +269,8 @@
       <button class="active" data-tab="picks">Make Picks</button>
       <button data-tab="history">My Picks & Results</button>
       <button data-tab="leaderboard">Leaderboard</button>
-      <button data-tab="retrogame">Retro Game</button>
+<button data-tab="collectibles">Collectibles</button>
+<button data-tab="retrogame">Retro Game</button>
       <button data-tab="admin" id="adminTab" class="hidden">Admin</button>
     </div>
     <section id="tab-picks" class="card">
@@ -301,6 +302,13 @@ i
       <h2>Season Leaderboard</h2>
       <div id="leaderboardContent" class="muted">No scores posted yet.</div>
     </section>
+    <section id="tab-collectibles" class="card hidden">
+  <h2>Family Collectibles</h2>
+  <p class="muted">See the player cards everyone has collected throughout the season.</p>
+  <div id="collectiblesContent">
+    Loading family collections...
+  </div>
+</section>
     <section id="tab-retrogame" class="card hidden">
       <h2>Madden NFL '94</h2>
       <p class="muted">Play the classic game in the window below. It may take a moment to load.</p>
