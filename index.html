@@ -1202,6 +1202,7 @@ async function testESPNPlayerStats(weekNumber) {
       console.log("STAT GROUP:", group.name, "LABELS:", group.labels, "KEYS:", group.keys);
       (group.athletes || []).forEach(entry => {
         const athlete = entry.athlete || {};
+        console.log("ATHLETE:", athlete.displayName, athlete);
 
         players.push({
           player: athlete.displayName || athlete.fullName || "Unknown",
