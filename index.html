@@ -1157,6 +1157,75 @@ async function fetchESPNScoreboard(weekNumber) {
     };
   }).filter(Boolean);
 }
+  
+async function testESPNPlayerStats(weekNumber) {
+  const scoreboardUrl =
+    `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?week=${weekNumber}&seasontype=2&dates=2026`;
+
+  const scoreboardResponse = await fetch(scoreboardUrl);
+
+  if (!scoreboardResponse.ok) {
+    throw new Error("Could not retrieve the ESPN scoreboard.");
+  }
+
+  const scoreboard = await scoreboardResponse.json();
+
+  const event = (scoreboard.events || []).find(e =>
+    e.id &&
+    (
+      e.competitions?.[0]?.status?.type?.completed === true ||
+      e.status?.type?.completed === true
+    )
+  );
+
+  if (!event) {
+    throw new Error("No completed games found for that week.");
+  }
+
+  console.log("Testing player statistics for:", event.name);
+
+  const summaryUrl =
+    `https://site.web.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=${event.id}`;
+
+  const response = await fetch(summaryUrl);
+
+  if (!response.ok) {
+    throw new Error("Could not retrieve ESPN player statistics.");
+  }
+
+  const summary = await response.json();
+
+  const players = [];
+
+  (summary.boxscore?.players || []).forEach(teamBlock => {
+    (teamBlock.statistics || []).forEach(group => {
+      (group.athletes || []).forEach(entry => {
+        const athlete = entry.athlete || {};
+
+        players.push({
+          player: athlete.displayName || athlete.fullName || "Unknown",
+          team: teamBlock.team?.abbreviation || "",
+          position: athlete.position?.abbreviation || "",
+          category: group.name || group.displayName || "",
+          statistics: (entry.stats || []).join(" | ")
+        });
+      });
+    });
+  });
+
+  console.log("ESPN player statistics:");
+  console.table(players);
+
+  if (!players.length) {
+    console.log("Raw ESPN boxscore:", summary.boxscore);
+    throw new Error("No player statistics were found.");
+  }
+
+  return players;
+}
+
+window.testESPNPlayerStats = testESPNPlayerStats;
+
   async function previewESPNMatches(weekNumber) {
   const snap = await getDoc(weekRef(weekNumber));
 
