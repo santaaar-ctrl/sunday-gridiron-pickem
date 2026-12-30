@@ -194,7 +194,41 @@
     grid-template-columns: 1fr;
   }
 }
+/* FAMILY COLLECTIBLES GALLERY */
+.collectibles-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
 
+.collectible-item {
+  padding: 12px;
+  border: 1px solid #d7e0d5;
+  border-radius: 12px;
+  background: #f8faf5;
+  text-align: center;
+}
+
+.collectible-owner {
+  font-weight: 800;
+  color: #173d2b;
+  margin-bottom: 8px;
+  font-size: 1.05rem;
+}
+    .player-card-team {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 38px;
+  margin: 4px 0 8px;
+}
+
+.player-card-team .helmet {
+  width: 38px;
+  height: 32px;
+  object-fit: contain;
+}
 
     @media(max-width:540px) { main { margin-top:12px } .game { gap:6px } .team { flex-direction:column; font-size:.82rem; min-height:84px } .team .name { font-size:.9rem } }
   /* RETRO GAME EMBED */
@@ -520,11 +554,12 @@ async function revealWeeklyPlayerCard(weekNumber) {
 
 window.getWeeklyPlayerCard = getWeeklyPlayerCard;
 window.revealWeeklyPlayerCard = revealWeeklyPlayerCard;
-  function renderWeeklyPlayerCard(card) {
+  
+function renderWeeklyPlayerCard(card) {
   return `
     <div class="weekly-player-card ${esc(card.rarity.toLowerCase())}">
       <div class="weekly-player-card-top">
-        <span> SUNDAY GRIDIRON </span>
+        <span>SUNDAY GRIDIRON</span>
         <span>${esc(card.rarity.toUpperCase())}</span>
       </div>
 
@@ -536,10 +571,14 @@ window.revealWeeklyPlayerCard = revealWeeklyPlayerCard;
       </div>
 
       <h3>${esc(card.player)}</h3>
-      <p>${esc(card.team)}</p>
+      <div class="player-card-team">
+        ${helmetHtml(card.team)}
+      </div>
+
       <div class="weekly-player-card-stat">
         ${esc(card.standoutStat)}
       </div>
+
       <div class="weekly-player-card-week">
         WEEK ${esc(card.week)}
       </div>
@@ -666,12 +705,76 @@ window.leaderboardAutoRefresh = setInterval(async () => {
   document.querySelectorAll("[data-tab]").forEach(b => b.onclick=()=>showTab(b.dataset.tab));
   function showTab(name) {
     document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
-    ["picks","history","leaderboard","retrogame","admin"].forEach(t=>$("tab-"+t).classList.toggle("hidden",t!==name));
+    ["picks","history","leaderboard","collectibles","retrogame","admin"].forEach(t=>$("tab-"+t).classList.toggle("hidden",t!==name));
     if(name==="history") loadHistory();
     if(name==="leaderboard") loadLeaderboard();
+    if(name==="collectibles") loadCollectibles();
     if(name==="admin" && isAdmin) loadAdminEditors();
   }
+async function loadCollectibles() {
+  const content = $("collectiblesContent");
 
+  content.innerHTML = "Loading family collections...";
+
+  try {
+    const snap = await getDocs(
+      collection(db, "weeklyPlayerCards")
+    );
+
+    const cards = snap.docs
+      .map(d => d.data())
+      .sort((a, b) =>
+        Number(b.week) - Number(a.week) ||
+        String(a.displayName).localeCompare(String(b.displayName))
+      );
+
+    if (!cards.length) {
+      content.innerHTML = `
+        <p class="muted">
+          Nobody has revealed a collectible card yet.
+        </p>
+      `;
+      return;
+    }
+
+    const cardsByWeek = {};
+
+    cards.forEach(card => {
+      const week = Number(card.week);
+      cardsByWeek[week] ||= [];
+      cardsByWeek[week].push(card);
+    });
+
+    content.innerHTML = Object.keys(cardsByWeek)
+      .sort((a, b) => Number(b) - Number(a))
+      .map(week => `
+        <div style="margin-bottom:28px;">
+          <h2>Week ${esc(week)}</h2>
+
+          <div class="collectibles-grid">
+            ${cardsByWeek[week].map(card => `
+              <div class="collectible-item">
+                <div class="collectible-owner">
+                  ${esc(card.displayName || "Family Member")}
+                </div>
+
+                ${renderWeeklyPlayerCard(card)}
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `).join("");
+
+  } catch (error) {
+    console.error("Could not load collectibles:", error);
+
+    content.innerHTML = `
+      <p class="notice error">
+        Could not load family collectibles. Please try again.
+      </p>
+    `;
+  }
+}
 async function loadWeeks() {
   console.log("CHECK 1: Starting weeks collection read");
 
