@@ -1312,6 +1312,203 @@ async function fetchWeekPlayerStats(weekNumber) {
 window.fetchWeekPlayerStats = fetchWeekPlayerStats;
 window.testESPNPlayerStats = testESPNPlayerStats;
 
+  
+async function buildWeeklyCardPool(weekNumber) {
+  const entries = await fetchWeekPlayerStats(weekNumber);
+
+  const players = new Map();
+
+  function getStat(entry, label) {
+    const stat = entry.stats.find(
+      s => s.label.toUpperCase() === label.toUpperCase()
+    );
+
+    return stat ? Number(stat.value) || 0 : 0;
+  }
+
+  function getMade(value) {
+    return Number(String(value).split("/")[0]) || 0;
+  }
+
+  for (const entry of entries) {
+    const key = entry.playerId ||
+      `${entry.player}-${entry.team}`;
+
+    if (!players.has(key)) {
+      players.set(key, {
+        player: entry.player,
+        playerId: entry.playerId,
+        team: entry.team,
+        headshot: entry.headshot,
+        game: entry.game,
+        gameId: entry.gameId,
+        score: 0,
+        categories: [],
+        highlights: []
+      });
+    }
+
+    const player = players.get(key);
+    const category = entry.category.toLowerCase();
+
+    let score = 0;
+    let highlight = "";
+
+    if (category === "passing") {
+      const yards = getStat(entry, "YDS");
+      const td = getStat(entry, "TD");
+      const interceptions = getStat(entry, "INT");
+
+      score =
+        yards * 0.035 +
+        td * 8 -
+        interceptions * 5;
+
+      highlight = `${yards} passing yards, ${td} TD`;
+    }
+
+    else if (category === "rushing") {
+      const yards = getStat(entry, "YDS");
+      const td = getStat(entry, "TD");
+      const carries = getStat(entry, "CAR");
+      const longest = getStat(entry, "LONG");
+
+      score =
+        yards * 0.10 +
+        td * 8 +
+        carries * 0.15 +
+        longest * 0.03;
+
+      highlight = `${yards} rushing yards, ${td} TD`;
+    }
+
+    else if (category === "receiving") {
+      const yards = getStat(entry, "YDS");
+      const td = getStat(entry, "TD");
+      const catches = getStat(entry, "REC");
+      const longest = getStat(entry, "LONG");
+
+      score =
+        yards * 0.10 +
+        td * 8 +
+        catches * 0.6 +
+        longest * 0.03;
+
+      highlight = `${catches} catches, ${yards} yards, ${td} TD`;
+    }
+
+    else if (category === "defensive") {
+      const tackles = getStat(entry, "TOT");
+      const sacks = getStat(entry, "SACKS");
+      const tfl = getStat(entry, "TFL");
+      const passes = getStat(entry, "PD");
+      const qbHits = getStat(entry, "QB HTS");
+      const td = getStat(entry, "TD");
+
+      score =
+        tackles * 0.55 +
+        sacks * 8 +
+        tfl * 2 +
+        passes * 1.5 +
+        qbHits * 1.25 +
+        td * 10;
+
+      highlight = `${tackles} tackles, ${sacks} sacks`;
+    }
+
+    else if (category === "interceptions") {
+      const picks = getStat(entry, "INT");
+      const yards = getStat(entry, "YDS");
+      const td = getStat(entry, "TD");
+
+      score =
+        picks * 9 +
+        yards * 0.05 +
+        td * 10;
+
+      highlight = `${picks} interceptions, ${yards} return yards`;
+    }
+
+    else if (
+      category === "kickreturns" ||
+      category === "puntreturns"
+    ) {
+      const returns = getStat(entry, "NO");
+      const yards = getStat(entry, "YDS");
+      const td = getStat(entry, "TD");
+
+      score =
+        returns * 0.35 +
+        yards * 0.07 +
+        td * 10;
+
+      highlight = `${yards} return yards, ${td} TD`;
+    }
+
+    else if (category === "kicking") {
+      const fieldGoals = getMade(getStat(entry, "FG"));
+      const points = getStat(entry, "PTS");
+
+      score = points * 1.4 + fieldGoals * 1.5;
+      highlight = `${points} kicking points`;
+    }
+
+    if (score > 0) {
+      player.score += score;
+      player.categories.push(category);
+      player.highlights.push({
+        category,
+        text: highlight,
+        score
+      });
+    }
+  }
+
+  const ranked = [...players.values()]
+    .filter(p => p.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 90);
+
+  ranked.forEach((player, index) => {
+    player.rank = index + 1;
+
+    if (index < 3) {
+      player.rarity = "Legendary";
+    } else if (index < 15) {
+      player.rarity = "Epic";
+    } else if (index < 45) {
+      player.rarity = "Rare";
+    } else {
+      player.rarity = "Common";
+    }
+
+    player.highlights.sort((a, b) => b.score - a.score);
+
+    player.standoutStat =
+      player.highlights[0]?.text || "Weekly contributor";
+  });
+
+  console.log(
+    `Week ${weekNumber}: ${ranked.length} players in card pool.`
+  );
+
+  console.table(
+    ranked.map(p => ({
+      rank: p.rank,
+      player: p.player,
+      team: p.team,
+      score: Number(p.score.toFixed(2)),
+      rarity: p.rarity,
+      standout: p.standoutStat
+    }))
+  );
+
+  return ranked;
+}
+
+window.buildWeeklyCardPool = buildWeeklyCardPool;
+
+
   async function previewESPNMatches(weekNumber) {
   const snap = await getDoc(weekRef(weekNumber));
 
