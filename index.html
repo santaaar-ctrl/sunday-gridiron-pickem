@@ -120,6 +120,75 @@
   width: 100%;
 }
 
+/* REVEALED PLAYER CARD */
+.weekly-player-card {
+  width: 100%;
+  max-width: 280px;
+  margin: 12px auto;
+  padding: 12px;
+  box-sizing: border-box;
+  border: 4px solid #d7b33a;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #173d2b, #24623e);
+  color: white;
+  box-shadow: 0 5px 12px rgba(0,0,0,.2);
+  overflow: hidden;
+}
+
+.weekly-player-card-image {
+  width: 100%;
+  height: 175px;
+  margin: 10px auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  background: rgba(255,255,255,.12);
+  border-radius: 10px;
+}
+
+.weekly-player-card-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+}
+
+.weekly-player-card h3 {
+  margin: 8px 0 2px;
+  font-size: 1.25rem;
+}
+
+.weekly-player-card-top,
+.weekly-player-card-week {
+  display: flex;
+  justify-content: space-between;
+  font-weight: bold;
+  font-size: .8rem;
+  letter-spacing: 1px;
+}
+
+.weekly-player-card-stat {
+  margin: 12px 0;
+  padding: 10px;
+  background: rgba(0,0,0,.2);
+  border-radius: 8px;
+  font-weight: bold;
+}
+
+.weekly-player-card.epic {
+  border-color: #9b70dc;
+}
+
+.weekly-player-card.legendary {
+  border-color: #ffd700;
+  box-shadow: 0 0 16px rgba(255,215,0,.45);
+}
+
+.weekly-player-card.rare {
+  border-color: #62a9df;
+}
+
 @media(max-width:700px) {
   .history-week-layout {
     grid-template-columns: 1fr;
