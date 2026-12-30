@@ -395,6 +395,55 @@ function helmetHtml(team) {
 }
   const weekRef = n => doc(db, "weeks", String(n));
   const submissionRef = (n, uid) => doc(db, "submissions", `${n}_${uid}`);
+  
+async function getWeeklyPlayerCard(weekNumber) {
+  const cardId = `${weekNumber}_${currentUser.uid}`;
+
+  const cardSnap = await getDoc(
+    doc(db, "weeklyPlayerCards", cardId)
+  );
+
+  return cardSnap.exists() ? cardSnap.data() : null;
+}
+
+async function revealWeeklyPlayerCard(weekNumber) {
+  if (!currentUser) {
+    throw new Error("Please sign in first.");
+  }
+
+  // Check for an existing card before drawing.
+  const existingCard = await getWeeklyPlayerCard(weekNumber);
+
+  if (existingCard) {
+    return existingCard;
+  }
+
+  // Build the weekly player pool.
+  const pool = await buildWeeklyCardPool(weekNumber);
+
+  // Draw one random player.
+  const card = drawWeeklyCard(pool, weekNumber);
+
+  const cardId = `${weekNumber}_${currentUser.uid}`;
+
+  const savedCard = {
+    ...card,
+    uid: currentUser.uid,
+    displayName: currentUser.displayName || "Family Member",
+    week: Number(weekNumber)
+  };
+
+  await setDoc(
+    doc(db, "weeklyPlayerCards", cardId),
+    savedCard
+  );
+
+  return savedCard;
+}
+
+window.getWeeklyPlayerCard = getWeeklyPlayerCard;
+window.revealWeeklyPlayerCard = revealWeeklyPlayerCard;
+
   const msg = (id, text, kind="") => { const el=$(id); el.textContent=text; el.className="small "+(kind==="error"?"notice error":kind==="success"?"notice success":"muted"); };
 
   $("signIn").onclick = async () => {
