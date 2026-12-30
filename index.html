@@ -1309,6 +1309,7 @@ async function fetchWeekPlayerStats(weekNumber) {
   return allPlayers;
 }
 
+window.fetchWeekPlayerStats = fetchWeekPlayerStats;
 window.testESPNPlayerStats = testESPNPlayerStats;
 
   async function previewESPNMatches(weekNumber) {
