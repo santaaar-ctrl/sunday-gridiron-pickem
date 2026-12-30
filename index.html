@@ -498,12 +498,21 @@ const firebaseConfig = {
   "washington commanders": "WSH"
 };
 
+
 function helmetHtml(team) {
-  const code = NFL_TEAM_CODES[String(team || "").trim().toLowerCase()];
+  const teamKey = String(team || "").trim().toLowerCase();
+
+  const code =
+    NFL_TEAM_CODES[teamKey] ||
+    (Object.values(NFL_TEAM_CODES).includes(teamKey.toUpperCase())
+      ? teamKey.toUpperCase()
+      : "");
+
   return code
     ? `<img class="helmet" src="https://raw.githubusercontent.com/ajreinhard/data-viz/master/helmet_left/${code}.png" alt="${esc(team)} helmet" loading="lazy">`
     : "";
 }
+
   const weekRef = n => doc(db, "weeks", String(n));
   const submissionRef = (n, uid) => doc(db, "submissions", `${n}_${uid}`);
   
