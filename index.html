@@ -562,6 +562,19 @@ async function revealWeeklyPlayerCard(weekNumber) {
 }
 
 window.getWeeklyPlayerCard = getWeeklyPlayerCard;
+  window.testWeeklyCards = async function() {
+  const snap = await getDocs(collection(db, "weeklyPlayerCards"));
+
+  console.log("TOTAL SAVED CARDS:", snap.size);
+
+  console.table(snap.docs.map(d => ({
+    id: d.id,
+    player: d.data().player,
+    owner: d.data().displayName,
+    uid: d.data().uid,
+    week: d.data().week
+  })));
+};
 window.revealWeeklyPlayerCard = revealWeeklyPlayerCard;
   
 function renderWeeklyPlayerCard(card) {
